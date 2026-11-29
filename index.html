@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AxisLab · 运动查看器</title>
+<style>
+:root{
+  --bg:#eef2f1;--panel:#fff;--border:#d9e2df;--ink:#1f3239;--muted:#6b7d83;--faint:#9aa9ae;
+  --teal:#117d75;--teal-soft:#d7eee9;--amber:#b07a2c;--amber-soft:#f6ecd8;--red:#c4544a;--red-soft:#f8e0dc;
+  --stage:#10232b;--stage-grid:#1f3a44;--stage-grid2:#2b4a55;--mono:"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --c0:#3fd0bd;--c1:#e0a54a;--c2:#8fa8ff;--c3:#e07a9f;--c4:#9fd36a;--c5:#c9a5ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:13px/1.45 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;min-width:1100px}
+button,select,input{font:inherit;color:inherit}
+button{border:1px solid var(--border);background:#fff;border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:#b9c8c4}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+[hidden]{display:none!important}
+
+header.top{height:58px;display:flex;align-items:center;gap:18px;padding:0 18px;background:#fff;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;min-width:220px}
+.mark{width:32px;height:32px;border-radius:8px;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.5px}
+.brand b{font-size:18px;display:block;line-height:1.1}
+.brand small{color:var(--muted);font-size:11px}
+.chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:var(--muted);background:#f6f8f7;white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.chip.ok{color:var(--teal);border-color:#bfe0d9;background:var(--teal-soft)}.chip.ok::before{background:var(--teal)}
+.chip.warn{color:var(--amber);border-color:#ead6b0;background:var(--amber-soft)}.chip.warn::before{background:var(--amber)}
+.chip.bad{color:var(--red);border-color:#efc4be;background:var(--red-soft)}.chip.bad::before{background:var(--red)}
+.actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.actions input[type=text]{width:220px;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-family:var(--mono);font-size:12px}
+label.btn{border:1px solid var(--border);background:#fff;border-radius:6px;padding:5px 11px;cursor:pointer}
+
+.toolbar{display:flex;align-items:center;gap:14px;padding:8px 18px;background:#fff;border-bottom:1px solid var(--border)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;padding:2px;background:#f2f5f4;gap:2px}
+.seg button{border:0;background:transparent;padding:3px 10px;border-radius:5px;color:var(--muted)}
+.seg button.active{background:#fff;color:var(--teal);font-weight:600;box-shadow:0 1px 3px #0001}
+.seg button:disabled{opacity:.4}
+.timeline{flex:1;display:flex;align-items:center;gap:10px}
+.timeline input{flex:1;accent-color:var(--teal)}
+.time{font-family:var(--mono);font-size:13px;min-width:170px;text-align:right}
+.time b{font-size:16px;font-weight:600}
+.follow{display:flex;align-items:center;gap:5px;color:var(--muted);white-space:nowrap}
+
+main{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(420px,1fr) 330px;grid-template-rows:minmax(300px,1fr) 200px;gap:10px;padding:10px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel h2{font-size:14px;margin:0;font-weight:650}
+.panel h3{font-size:12px;margin:0 0 6px;color:var(--muted);font-weight:600;letter-spacing:.3px}
+.sec{padding:11px 13px;border-bottom:1px solid var(--border)}
+.sec:last-child{border-bottom:0}
+.left{grid-row:1 / span 2}
+.scroll{overflow:auto;min-height:0;flex:1}
+table.axes{width:100%;border-collapse:collapse;font-size:12px}
+table.axes th{font-weight:500;color:var(--faint);text-align:right;padding:2px 0 4px}
+table.axes th:first-child{text-align:left}
+table.axes td{padding:4px 0;border-top:1px solid #eef2f1;text-align:right;font-family:var(--mono)}
+table.axes td:first-child{text-align:left;font-family:inherit;font-weight:600}
+.swatch{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.state{font-size:11px;color:var(--muted);font-family:inherit}
+.state.moving{color:var(--teal)}.state.alarm{color:var(--red)}
+.map{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center}
+.map select{border:1px solid var(--border);border-radius:6px;padding:3px 6px;background:#fff}
+.cmds{list-style:none;margin:0;padding:0}
+.cmds li{display:grid;grid-template-columns:16px 1fr auto;gap:6px;padding:6px 4px;border-radius:6px;cursor:pointer;align-items:start}
+.cmds li:hover{background:#f3f7f6}
+.cmds li.current{background:var(--teal-soft)}
+.cmds .icon{font-size:12px;line-height:18px;text-align:center;color:var(--teal)}
+.cmds li.fail .icon{color:var(--red)}
+.cmds li.running .icon{color:var(--amber)}
+.cmds .what{font-size:12px;line-height:1.35}
+.cmds .what small{display:block;color:var(--muted);font-size:11px}
+.cmds .dur{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:18px}
+.empty{color:var(--faint);font-size:12px;padding:8px 0}
+
+.stage{display:flex;flex-direction:column}
+.stage.max{position:fixed;inset:0;z-index:50;border-radius:0;border:0;width:100vw;height:100vh}
+.stage-head{display:flex;align-items:center;gap:8px 10px;padding:10px 13px;flex-wrap:wrap}
+.stage-head>div:first-child{min-width:150px}
+.stage-head p{margin:0;color:var(--muted);font-size:11px}
+.stage-tools{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.stage-tools label{font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center}
+.canvas-wrap{position:relative;flex:1;min-height:0;background:var(--stage)}
+canvas{display:block;width:100%;height:100%}
+.overlay{position:absolute;left:12px;bottom:10px;font-family:var(--mono);font-size:11px;color:#a9c3cb;pointer-events:none}
+.legend{position:absolute;left:12px;top:10px;display:flex;gap:14px;font-size:11px;color:#a9c3cb;pointer-events:none}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+.badge{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:11px;color:#a9c3cb;border:1px solid #35535e;border-radius:4px;padding:2px 7px}
+.badge.warn{color:#f0c27a;border-color:#7a5d2c}
+
+.right .big{font-family:var(--mono);font-size:26px;font-weight:500;color:var(--teal)}
+.right .big small{font-size:12px;color:var(--muted);margin-left:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px;margin-top:6px}
+.kv span:nth-child(odd){color:var(--muted)}
+.kv span:nth-child(even){font-family:var(--mono);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;background:#f2f5f4;border:1px solid var(--border);border-radius:7px;padding:2px;margin-bottom:8px}
+.tabs button{flex:1;border:0;background:transparent;padding:3px 0;border-radius:5px;color:var(--muted)}
+.tabs button.active{background:#fff;color:var(--teal);font-weight:600;box-shadow:0 1px 3px #0001}
+.chart-box{position:relative;height:190px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;margin-top:6px}
+.chart-legend label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.chart-legend b{font-family:var(--mono);font-weight:500}
+.note{font-size:11px;color:var(--faint);margin-top:6px}
+.events{list-style:none;margin:0;padding:0;font-size:12px}
+.events li{padding:5px 0;border-top:1px solid #eef2f1;display:flex;gap:6px}
+.events li:first-child{border-top:0}
+.events .lvl{width:14px;color:var(--amber)}
+.events li.bad .lvl{color:var(--red)}
+
+.ct{grid-column:2 / span 2;display:flex;flex-direction:column}
+.ct-head{display:flex;align-items:baseline;gap:12px;padding:10px 13px 4px}
+.ct-head .sum{margin-left:auto;font-family:var(--mono);font-size:13px}
+.ct-head .sum b{font-size:15px}
+.ct-body{flex:1;min-height:0;overflow:auto;padding:2px 13px 10px}
+.ruler{position:relative;height:16px;margin-left:70px;font-family:var(--mono);font-size:10px;color:var(--faint)}
+.ruler span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.lane{display:flex;align-items:center;height:26px}
+.lane-name{width:70px;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lane-track{position:relative;flex:1;height:20px;background:#f4f7f6;border-radius:4px}
+.bar{position:absolute;top:2px;height:16px;border-radius:3px;font-size:10px;line-height:16px;padding:0 4px;overflow:hidden;white-space:nowrap;cursor:pointer;color:#174a44;background:#bfe3dc;border:1px solid #9fd2c8}
+.bar.path{background:#9fd8cd;border-color:#6dbfaf;color:#0d453e;font-weight:600}
+.bar.home{background:#e5ecf6;border-color:#c3d2e8;color:#3e5c80}
+.bar.fail{background:var(--red-soft);border-color:#eab3ab;color:var(--red)}
+.bar.running{background:var(--amber-soft);border-color:#e6cf9f;color:var(--amber)}
+.bar.sel{outline:2px solid var(--teal);outline-offset:1px}
+.cursor{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--teal);pointer-events:none}
+.ct-foot{display:flex;gap:16px;font-size:12px;color:var(--muted);padding:0 13px 8px}
+.ct-foot b{color:var(--ink)}
+
+footer{display:flex;gap:14px;padding:5px 18px;font-size:11px;color:var(--muted);background:#f6f8f7;border-top:1px solid var(--border)}
+footer .sp{margin-left:auto}
+
+dialog{border:1px solid var(--border);border-radius:12px;padding:0;max-width:720px;width:92vw;color:var(--ink)}
+dialog::backdrop{background:#0b1a2055}
+.dlg-head{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border)}
+.dlg-head h2{margin:0;font-size:16px}
+.dlg-head button{margin-left:auto}
+.dlg-body{padding:6px 18px 16px;font-size:13px;max-height:70vh;overflow:auto}
+.dlg-body h4{margin:14px 0 4px;font-size:13px}
+.dlg-body p,.dlg-body li{color:#3c5158}
+.dlg-body code{font-family:var(--mono);font-size:12px;background:#f2f5f4;padding:1px 4px;border-radius:3px}
+@media (max-height:800px){main{grid-template-rows:minmax(260px,1fr) 160px}.chart-box{height:120px}.right .big{font-size:20px}.sec{padding:8px 12px}}
+.toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#173b38;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">AL</div><div><b>AxisLab</b><small>运动查看器 · 只读</small></div></div>
+  <div class="chips">
+    <span class="chip" id="connChip">未连接</span>
+    <span class="chip" id="sourceChip" hidden></span>
+    <span class="chip warn" id="scaleChip" hidden></span>
+    <span class="chip warn" id="dropChip" hidden></span>
+  </div>
+  <div class="actions">
+    <input type="text" id="wsUrl" spellcheck="false" aria-label="遥测地址">
+    <button id="connectBtn" class="primary">连接</button>
+    <label class="btn" title="打开 .jsonl 录制文件回放">打开录制…<input type="file" id="fileInput" accept=".jsonl,.ndjson,.txt,application/x-ndjson" hidden></label>
+    <button id="exportBtn" disabled>导出录制</button>
+    <button id="clearReplayBtn" disabled title="清空已载入的录制或已收到的数据，回到空白（时间轴、命令、2D / 3D 画面一起清）。实时连接中不可用：请用“清空轨迹”，或先断开">清空回放</button>
+    <button id="helpBtn">说明</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="seg" id="modeSeg"><button data-mode="live" disabled>实时</button><button data-mode="replay" disabled>回放</button></div>
+  <div class="seg"><button id="toStart" title="回到开头">⏮</button><button id="playBtn" title="播放 / 暂停（空格）">▶</button><button id="stepBack" title="后退 10 ms（←）">−10ms</button><button id="stepFwd" title="前进 10 ms（→）">+10ms</button></div>
+  <div class="seg" id="speedSeg" title="回放倍率：只影响观看速度，不改变节拍"><button data-speed="0.2">0.2×</button><button data-speed="1" class="active">1×</button><button data-speed="5">5×</button></div>
+  <select id="speedSel" title="更多回放倍率：只影响观看速度，不改变节拍"><option value="0.05">0.05×</option><option value="0.1">0.1×</option><option value="0.2">0.2×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option><option value="50">50×</option><option value="100">100×</option></select>
+  <div class="timeline"><input type="range" id="timeline" min="0" max="0" value="0" step="1" aria-label="时间轴（毫秒）" disabled></div>
+  <div class="time"><b id="timeNow">0.000</b> / <span id="timeEnd">0.000</span> s</div>
+  <label class="follow" id="followWrap"><input type="checkbox" id="followChk" checked>跟随最新</label>
+</div>
+
+<main>
+  <aside class="panel left">
+    <div class="sec">
+      <h3>轴状态 <span class="note" id="axisNote"></span></h3>
+      <table class="axes"><thead><tr><th>轴</th><th>实际位置</th><th>状态</th></tr></thead><tbody id="axisRows"><tr><td colspan="3" class="empty">尚无数据</td></tr></tbody></table>
+    </div>
+    <div class="sec">
+      <h3>画布坐标</h3>
+      <div class="map"><span>横轴</span><select id="mapX"></select><span>纵轴</span><select id="mapY"></select><span title="3D 视图的竖直方向">竖轴</span><select id="mapZ"></select></div>
+    </div>
+    <div class="sec" style="padding-bottom:4px"><h3>运动命令 <span class="note" id="cmdCount"></span></h3></div>
+    <div class="scroll" style="padding:0 9px 9px"><ul class="cmds" id="cmdList"><li class="empty" style="display:block;cursor:default">尚无命令</li></ul></div>
+  </aside>
+
+  <section class="panel stage" id="stagePanel">
+    <div class="stage-head">
+      <div><h2>轨迹与路径</h2><p id="stageSub">连接数据源或打开录制文件后显示</p></div>
+      <div class="stage-tools">
+        <div class="seg" id="dimSeg"><button data-dim="2d" class="active">2D</button><button data-dim="3d">3D</button></div>
+        <select id="view3d" hidden title="3D 视角"><option value="iso">等轴测</option><option value="top">俯视</option><option value="front">正视</option><option value="side">侧视</option></select>
+        <select id="zScale" hidden title="Z 方向放大倍数（只影响显示）"><option value="1">Z ×1</option><option value="2">Z ×2</option><option value="5">Z ×5</option></select>
+        <label><input type="checkbox" id="showPlan" checked>规划路径</label>
+        <label><input type="checkbox" id="showTrail" checked>已走轨迹</label>
+        <label title="按开关阀、停留、拉丝事件画出胶线、胶点和胶丝；只是示意，不是胶量的物理模拟"><input type="checkbox" id="showGlue" checked>模拟出胶</label>
+        <label><input type="checkbox" id="showLimits" checked>软限位</label>
+        <button id="zoomOut" title="缩小">−</button><button id="zoomIn" title="放大">＋</button><button id="fitBtn" title="适应窗口">适应</button><button id="clearBtn" title="清空已画的轨迹、命令和出胶，只留各轴当前位置；实时模式下之后的运动接着画">清空轨迹</button><button id="fullBtn" title="全屏（也可双击画面；Esc 或再双击退出）">全屏</button>
+      </div>
+    </div>
+    <div class="canvas-wrap" id="stageWrap">
+      <canvas id="stage"></canvas>
+      <div id="stage3d" hidden style="position:absolute;inset:0"></div>
+      <div id="msg3d" hidden style="position:absolute;inset:0;display:grid;place-items:center;color:#c9d9de;font-size:13px;padding:20px;text-align:center"></div>
+      <div class="legend"><span><i style="border-color:#3fd0bd"></i>出胶段（规划）</span><span><i style="border-color:#7d97a1;border-top-style:dashed"></i>空走（规划）</span><span><i style="border-color:#f3f6f6"></i>已走轨迹</span><span><i style="border-color:#f0b43c;border-top-width:4px"></i>胶线 / 胶点（模拟）</span></div>
+      <div class="overlay" id="stageReadout"></div>
+      <div class="badge" id="stageBadge">—</div>
+    </div>
+  </section>
+
+  <aside class="panel right">
+    <div class="sec">
+      <h3>路径速度（画布两轴合成）</h3>
+      <div class="big" id="pathSpeed">—<small>mm/s</small></div>
+      <div class="kv"><span>当前命令</span><span id="curCmd">—</span><span>命令起始</span><span id="curCmdStart">—</span><span>来源</span><span id="curCmdSource">—</span></div>
+    </div>
+    <div class="sec">
+      <div class="tabs" id="curveTabs"><button data-curve="position" class="active">位置</button><button data-curve="velocity">速度</button><button data-curve="acceleration">加速度</button><button data-curve="jerk">Jerk</button></div>
+      <div class="chart-box"><canvas id="chart"></canvas></div>
+      <div class="chart-legend" id="chartLegend"></div>
+      <div class="note" id="chartNote">位置为控制器报告的实际位置。</div>
+    </div>
+    <div class="sec scroll">
+      <h3>提示与异常</h3>
+      <ul class="events" id="eventList"><li><span class="lvl">·</span><span>暂无</span></li></ul>
+    </div>
+  </aside>
+
+  <section class="panel ct">
+    <div class="ct-head"><h2>节拍泳道</h2><span class="note">按运动命令的开始与结束时刻；点击定位</span><div class="sum"><span id="ctSpanLabel">显示区间</span> <b id="ctSpan">0.000</b> s</div></div>
+    <div class="ct-body" id="ctBody"><div class="empty">尚无命令</div></div>
+    <div class="ct-foot" id="ctFoot"></div>
+  </section>
+</main>
+
+<footer>
+  <span id="footSession">未加载会话</span>
+  <span>时间为数据源给出的时间戳；仿真 ≠ 实机，不代表真实设备到位或安全</span>
+  <span class="sp">空格 播放/暂停 · ←/→ 10 ms · 滚轮缩放 · 拖动平移（3D 里拖动旋转） · 双击画面全屏（Esc 退出）</span>
+</footer>
+
+<dialog id="helpDlg">
+  <div class="dlg-head"><h2>AxisLab 运动查看器说明</h2><button id="helpClose">关闭</button></div>
+  <div class="dlg-body">
+    <h4>它是什么</h4>
+    <p>独立的只读查看器：显示运动控制软件（或演示程序）按 <code>axislab-telemetry/1</code> 协议推送的各轴位置、运动命令和插补路径。它不下发任何运动，也不能注入故障。</p>
+    <h4>实时查看</h4>
+    <ol>
+      <li>启动提供遥测的程序（例如仓库里的演示程序）。</li>
+      <li>浏览器打开它提供的页面（默认 <code>http://localhost:17800/</code>），页面会自动连接 <code>ws://localhost:17800/ws</code>；直接双击打开的页面，在右上角填地址后点“连接”。</li>
+    </ol>
+    <h4>回放录制</h4>
+    <p>点“打开录制…”选择 <code>.jsonl</code> 文件。仓库自带样例：<code>samples/dispense-mock.jsonl</code>（仿真控制器上的一个点胶循环）、<code>samples/dispense-process.jsonl</code>（点胶程序：带拉丝的胶线、三个胶点、等距打点线，用来看模拟出胶）。实时连接时可点“导出录制”保存当前收到的数据。“清空回放”把载入的录制（或已断开的数据）整个清掉、回到空白；“清空轨迹”只清画面上已画的轨迹，保留各轴当前位置，实时模式下之后的运动接着画。</p>
+    <h4>数据含义</h4>
+    <ul>
+      <li>位置：控制器报告的实际位置。采样频率取决于数据源：仿真约 60 Hz；运动中不推送状态的控制卡，只能按数据源的轮询周期取点。</li>
+      <li>速度、加速度：由位置采样差分得到，只供观察趋势，不是控制器内部值；Jerk 差分误差过大，不提供。</li>
+      <li>节拍：命令开始到结束的时间。仿真倍率不为 1 时节拍不可用（顶部会提示）。</li>
+      <li>规划路径来自插补命令的几何（直线、圆弧、出胶开关），实际轨迹来自轴位置。</li>
+      <li>模拟出胶：阀开着时针头走过的地方画成胶线（走得慢处更宽），原地开阀长成胶点，位置比较等距打点画成一串点，拉丝画成逐渐变细的胶丝（只抬 Z 的垂直拉丝画成一圈虚线）。针头旁标出“出胶 / 停留 / 拉丝”，停留显示进度圈。阀开关来自数据源上报的工艺事件和路径里的同步开关；只是示意，不是胶量、胶宽的物理模拟，空跑不出胶也不画胶。</li>
+    </ul>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const COLORS = ['#3fd0bd', '#e0a54a', '#8fa8ff', '#e07a9f', '#9fd36a', '#c9a5ff'];
+const KIND = { Path: '插补路径', MoveAbsolute: '绝对定位', MoveRelative: '相对移动', Home: '回零', Jog: '点动', JogStart: '点动', Stop: '停止' };
+const STATE = { Disabled: '未使能', Standstill: '静止', Homing: '回零中', Moving: '运动中', Stopping: '停止中', ErrorStop: '报警停止' };
+const SOURCE = { Manual: '手动', Flow: '流程', Machine: '整机', Script: '脚本', System: '系统' };
+const MAX_LINES = 600000;
+
+const S = {
+  session: null, axes: new Map(), cmds: new Map(), lines: [], t0: null, tEnd: 0,
+  mode: 'idle', cursor: 0, playing: false, speed: 1, follow: true,
+  ws: null, wantLive: false, reconnectTimer: 0, dropped: 0, scales: [],
+  mapX: null, mapY: null, mapZ: null, dim: '2d', curve: 'position', hiddenSeries: new Set(), selectedCmd: null,
+  view: { zoom: 1, panX: 0, panY: 0, fitted: false, user: false, checkedN: 0, checkedCmds: -1 }, dataVersion: 0, derivedVersion: -1, trailCache: null,
+  procs: [], glueCache: null,
+  lastFrame: 0, dirty: true, lastUiUpdate: 0,
+};
+
+// ── 数据接入 ─────────────────────────────────────────────────
+function reset() {
+  V3.key = ''; V3.fitted = false; V3.user = false; V3.fitBox = null;
+  S.view.user = false;
+  S.session = null; S.axes.clear(); S.cmds.clear(); S.lines = []; S.t0 = null; S.tEnd = 0;
+  S.dropped = 0; S.scales = []; S.cursor = 0; S.selectedCmd = null; S.view.fitted = false; S.trailCache = null;
+  S.procs = []; S.glueCache = null;
+  S.dataVersion++;
+}
+
+function ingestText(text) {
+  let start = 0;
+  for (let i = 0; i <= text.length; i++) {
+    if (i === text.length || text.charCodeAt(i) === 10) {
+      const line = text.slice(start, i).trim();
+      if (line) ingest(line);
+      start = i + 1;
+    }
+  }
+}
+
+function ingest(line) {
+  let m;
+  try { m = JSON.parse(line); } catch { return; }
+  if (!m || typeof m.type !== 'string') return;
+  if (m.type === 'session') { reset(); applySession(m); S.lines.push(line); return; }
+  if (!S.session) return;
+  S.lines.push(line);
+  if (S.lines.length > MAX_LINES) S.lines.splice(1, S.lines.length - MAX_LINES);
+  const t = Number(m.t);
+  if (Number.isFinite(t)) { if (S.t0 === null || t < S.t0) S.t0 = t; if (t > S.tEnd) S.tEnd = t; }
+  switch (m.type) {
+    case 'axis': {
+      const axis = ensureAxis(m.axis);
+      const sample = { t, cmd: num(m.cmd), act: num(m.act), state: m.state, inPos: !!m.inPos, alarm: !!m.alarm };
+      const arr = axis.samples;
+      if (!arr.length || arr[arr.length - 1].t <= t) arr.push(sample);
+      else arr.splice(lowerBound(arr, t), 0, sample);
+      break;
+    }
+    case 'cmdStart':
+      S.cmds.set(m.id, { id: m.id, kind: m.kind, axes: m.axes || [], source: m.source, start: t, end: null, ok: null,
+        code: null, message: null, target: num(m.target), velocity: num(m.velocity), path: m.path || null, startPos: m.start || [] });
+      break;
+    case 'cmdEnd': {
+      const c = S.cmds.get(m.id);
+      if (c) { c.end = t; c.ok = !!m.ok; c.code = m.code; c.message = m.message; }
+      break;
+    }
+    case 'proc': {
+      // 工艺动作（AL7）：开关阀、停留、拉丝。按时间排好，模拟出胶据此画
+      const p = { t, kind: m.kind, phase: m.phase || null, on: m.on === true, ms: num(m.ms), label: m.label || '' };
+      if (!S.procs.length || S.procs[S.procs.length - 1].t <= t) S.procs.push(p);
+      else S.procs.splice(lowerBound(S.procs, t), 0, p);
+      break;
+    }
+    case 'timeScale': S.scales.push({ t, factor: Number(m.factor) }); break;
+    case 'dropped': S.dropped = Number(m.count) || 0; break;
+  }
+  S.dataVersion++;
+}
+
+// 清空轨迹：只清查看器里已收到的数据（数据源那边的历史不动）。
+// 保留会话头、各轴最后一个采样（当前位置）、还没结束的命令和最新的倍率 / 丢弃计数；
+// 用保留下来的原始行重新接入，这样导出录制和画面一致。实时模式下之后的数据照常接着画。
+function clearTrail() {
+  if (!S.session || S.lines.length <= 1) return;
+  const running = new Set([...S.cmds.values()].filter(c => c.end === null).map(c => c.id));
+  const lastAxis = new Map();
+  let lastScale = -1, lastDropped = -1;
+  const parsed = S.lines.map((line, i) => { if (i === 0) return null; try { return JSON.parse(line); } catch { return null; } });
+  parsed.forEach((m, i) => {
+    if (!m) return;
+    if (m.type === 'axis') lastAxis.set(m.axis, i);
+    else if (m.type === 'timeScale') lastScale = i;
+    else if (m.type === 'dropped') lastDropped = i;
+  });
+  const keepAxis = new Set(lastAxis.values());
+  const kept = [S.lines[0]];
+  parsed.forEach((m, i) => {
+    if (!m) return;
+    if (keepAxis.has(i) || i === lastScale || i === lastDropped || (m.type === 'cmdStart' && running.has(m.id))) kept.push(S.lines[i]);
+  });
+  const map = { x: S.mapX, y: S.mapY, z: S.mapZ };
+  for (const line of kept) ingest(line);
+  if (S.axes.has(map.x)) S.mapX = map.x;
+  if (S.axes.has(map.y)) S.mapY = map.y;
+  if (map.z === null || S.axes.has(map.z)) S.mapZ = map.z;
+  fillMapSelects();
+  S.cursor = S.tEnd;
+  S.dirty = true;
+  toast('已清空轨迹（只清本页面，重新连接会再收到数据源保留的历史）');
+}
+
+// 清空回放：把载入的录制（或实时收到后已断开的数据）整个清掉，回到刚打开页面时的空白状态。
+// 和“清空轨迹”不同：它不保留会话头、各轴位置和未结束的命令，时间轴和播放状态也一起清；
+// 清完可以重新打开录制或连接。实时连接中不可用（清掉后重连又会收到历史）。
+function clearReplay() {
+  if (S.ws && S.ws.readyState === 1) { toast('实时连接中：请用“清空轨迹”，或先断开连接'); return; }
+  if (!S.session) return;
+  pause();
+  disconnect(true);                       // 同时取消正在等待的自动重连，否则重连又会把历史收回来
+  reset();
+  S.mapX = S.mapY = S.mapZ = null;
+  S.selectedCmd = null; S.hiddenSeries.clear();
+  fillMapSelects();
+  setMode('idle');
+  setConn('closed');
+  S.dirty = true;
+  toast('已清空回放，可以重新打开录制或连接');
+}
+
+function applySession(m) {
+  S.session = m;
+  for (const a of m.axes || []) {
+    S.axes.set(a.no, { no: a.no, name: a.name, unit: a.unit || '', min: num(a.min), max: num(a.max), samples: [], derived: null });
+  }
+  if (Number.isFinite(Number(m.timeScale)) && Number(m.timeScale) !== 1) S.scales.push({ t: Number(m.t) || 0, factor: Number(m.timeScale) });
+  chooseMapping();
+  fillMapSelects();
+}
+
+function ensureAxis(no) {
+  if (!S.axes.has(no)) { S.axes.set(no, { no, name: null, unit: '', min: null, max: null, samples: [], derived: null }); fillMapSelects(); }
+  return S.axes.get(no);
+}
+
+const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
+const axisName = a => (a && a.name) ? a.name : '未命名轴';
+const axisLabel = no => axisName(S.axes.get(no));
+
+function chooseMapping() {
+  const list = [...S.axes.values()];
+  const byName = n => list.find(a => (a.name || '').toUpperCase() === n);
+  const x = byName('X') || list[0];
+  const y = byName('Y') || list.find(a => a !== x);
+  const z = byName('Z') || list.find(a => a !== x && a !== y);
+  S.mapX = x ? x.no : null; S.mapY = y ? y.no : null; S.mapZ = z ? z.no : null;
+}
+
+function fillMapSelects() {
+  for (const [id, key] of [['mapX', 'mapX'], ['mapY', 'mapY'], ['mapZ', 'mapZ']]) {
+    const sel = $(id);
+    sel.textContent = '';
+    if (key === 'mapZ') { const none = document.createElement('option'); none.value = ''; none.textContent = '无（Z 取 0）'; none.selected = S.mapZ === null; sel.appendChild(none); }
+    for (const a of S.axes.values()) {
+      const o = document.createElement('option');
+      o.value = a.no; o.textContent = axisName(a) + (a.unit ? ' (' + a.unit + ')' : '');
+      if (a.no === S[key]) o.selected = true;
+      sel.appendChild(o);
+    }
+  }
+}
+
+// ── 查找与插值 ───────────────────────────────────────────────
+function lowerBound(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid].t < t) lo = mid + 1; else hi = mid; } return lo; }
+
+function valueAt(arr, t, key) {
+  if (!arr || !arr.length) return null;
+  if (t <= arr[0].t) return arr[0][key];
+  const last = arr[arr.length - 1];
+  if (t >= last.t) return last[key];
+  const i = lowerBound(arr, t);
+  const a = arr[i - 1], b = arr[i];
+  if (a[key] === null || b[key] === null) return a[key];
+  const span = b.t - a.t;
+  return span > 0 ? a[key] + (b[key] - a[key]) * (t - a.t) / span : b[key];
+}
+
+function sampleAt(arr, t) { if (!arr || !arr.length) return null; const i = lowerBound(arr, t + 1); return arr[Math.max(0, i - 1)]; }
+
+// 速度、加速度：对位置采样差分。时间间隔过小（同一时刻的重复采样）跳过；轻度平滑。
+function derive(axis) {
+  if (axis.derived && axis.derived.n === axis.samples.length) return axis.derived;
+  const src = axis.samples.filter(s => s.act !== null);
+  const vel = [];
+  for (let i = 1; i < src.length; i++) {
+    const dt = (src[i].t - src[i - 1].t) / 1e6;
+    if (dt < 0.002) continue;
+    // 静止（两次采样之间轴没动且已静止）记为 0，避免心跳采样把长间隔拉成斜线
+    vel.push({ t: (src[i].t + src[i - 1].t) / 2, v: (src[i].act - src[i - 1].act) / dt, gap: dt > 0.25 });
+  }
+  const vs = smooth(vel, 'v');
+  const acc = [];
+  for (let i = 1; i < vs.length; i++) {
+    const dt = (vs[i].t - vs[i - 1].t) / 1e6;
+    if (dt < 0.002 || vs[i].gap) continue;
+    acc.push({ t: (vs[i].t + vs[i - 1].t) / 2, v: (vs[i].v - vs[i - 1].v) / dt });
+  }
+  axis.derived = { n: axis.samples.length, vel: vs, acc: smooth(acc, 'v') };
+  return axis.derived;
+}
+
+function smooth(arr, key) {
+  if (arr.length < 3) return arr.map(p => ({ ...p }));
+  return arr.map((p, i) => {
+    if (i === 0 || i === arr.length - 1 || p.gap || arr[i + 1].gap) return { ...p };
+    return { ...p, [key]: (arr[i - 1][key] + 2 * p[key] + arr[i + 1][key]) / 4 };
+  });
+}
+
+function seriesAt(arr, t) {
+  if (!arr || !arr.length) return null;
+  if (t < arr[0].t || t > arr[arr.length - 1].t) return 0;
+  const i = lowerBound(arr, t);
+  if (i === 0) return arr[0].v;
+  const a = arr[i - 1], b = arr[i] || a;
+  if (b.gap) return 0;
+  const span = b.t - a.t;
+  return span > 0 ? a.v + (b.v - a.v) * (t - a.t) / span : a.v;
+}
+
+// ── 时间与模式 ───────────────────────────────────────────────
+function span() {
+  if (S.t0 === null) return [0, 0];
+  if (S.mode === 'live' && S.follow) return [Math.max(S.t0, S.tEnd - 30e6), S.tEnd];
+  return [S.t0, S.tEnd];
+}
+
+function setMode(mode) {
+  S.mode = mode;
+  for (const b of $('modeSeg').querySelectorAll('button')) {
+    b.classList.toggle('active', b.dataset.mode === mode);
+    b.disabled = mode === 'idle' || (b.dataset.mode === 'live' && !(S.ws && S.ws.readyState === 1));
+  }
+  $('followWrap').hidden = mode !== 'live';
+  if (mode === 'live') { pause(); S.follow = $('followChk').checked; }
+  S.dirty = true;
+}
+
+function setCursor(t) {
+  if (S.t0 === null) return;
+  S.cursor = Math.max(S.t0, Math.min(S.tEnd, t));
+  S.dirty = true;
+}
+
+function seek(t) {
+  if (S.mode === 'live') { S.follow = false; $('followChk').checked = false; }
+  setCursor(t);
+}
+
+function play() {
+  if (S.t0 === null) return;
+  if (S.mode === 'live') setMode('replay');
+  if (S.cursor >= S.tEnd) S.cursor = S.t0;
+  S.playing = true; S.lastFrame = 0; $('playBtn').textContent = '⏸'; S.dirty = true;
+}
+function pause() { S.playing = false; $('playBtn').textContent = '▶'; S.dirty = true; }
+
+// ── 连接 ─────────────────────────────────────────────────────
+function connect() {
+  disconnect(false);
+  const url = $('wsUrl').value.trim();
+  if (!url) return;
+  S.wantLive = true;
+  setConn('connecting');
+  let ws;
+  try { ws = new WebSocket(url); } catch (e) { setConn('error', String(e.message || e)); return; }
+  S.ws = ws;
+  ws.onopen = () => { setConn('open'); setMode('live'); $('connectBtn').textContent = '断开'; };
+  ws.onmessage = e => { if (typeof e.data === 'string') { ingestText(e.data); S.dirty = true; } };
+  ws.onclose = () => {
+    if (S.ws !== ws) return;
+    S.ws = null;
+    setConn(S.wantLive ? 'retry' : 'closed');
+    if (S.mode === 'live') setMode(S.session ? 'replay' : 'idle');
+    if (S.wantLive) S.reconnectTimer = setTimeout(connect, 2000);
+  };
+  ws.onerror = () => {};
+}
+
+function disconnect(user) {
+  clearTimeout(S.reconnectTimer);
+  if (user) S.wantLive = false;
+  const ws = S.ws; S.ws = null;
+  if (ws) try { ws.close(); } catch { }
+  $('connectBtn').textContent = '连接';
+  if (user) { setConn('closed'); if (S.mode === 'live') setMode(S.session ? 'replay' : 'idle'); }
+}
+
+function setConn(state, detail) {
+  const chip = $('connChip');
+  const map = { connecting: ['', '连接中…'], open: ['ok', '实时连接'], retry: ['warn', '已断开 · 重连中'], closed: ['', '未连接'], error: ['bad', '连接失败'], file: ['ok', '回放文件'] };
+  const [cls, text] = map[state] || ['', state];
+  chip.className = 'chip ' + cls; chip.textContent = text + (detail ? ' · ' + detail : '');
+}
+
+function openFile(file) {
+  disconnect(true);
+  const reader = new FileReader();
+  reader.onload = () => {
+    reset();
+    ingestText(String(reader.result || ''));
+    if (!S.session) { toast('不是 AxisLab 录制文件：缺少会话头（session）'); setMode('idle'); return; }
+    setConn('file', file.name);
+    setMode('replay');
+    setCursor(S.t0 ?? 0);
+    toast('已载入录制 · ' + S.lines.length + ' 条消息');
+  };
+  reader.onerror = () => toast('读取文件失败');
+  reader.readAsText(file);
+}
+
+function exportRecording() {
+  if (!S.lines.length) return;
+  const blob = new Blob([S.lines.join('\n') + '\n'], { type: 'application/x-ndjson' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'axislab-' + ((S.session && S.session.sessionId) || 'session') + '.jsonl';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ── 规划路径几何 ─────────────────────────────────────────────
+// 返回画布两轴上的折线段：{ pts:[[x,y]...], glue:bool, cmd }。只画插补路径：单轴定位各轴独立走，画成折线会误导。
+function plannedSegments() {
+  const out = [];
+  if (S.mapX === null || S.mapY === null) return out;
+  for (const c of S.cmds.values()) {
+    if (c.kind === 'Path' && c.path) {
+      const ix = c.axes.indexOf(S.mapX), iy = c.axes.indexOf(S.mapY);
+      if (ix < 0 && iy < 0) continue;
+      let x = firstKnown(c.startPos[ix], S.mapX, c.start), y = firstKnown(c.startPos[iy], S.mapY, c.start);
+      if (x === null || y === null) continue;
+      // 路径开始前已在路径外开阀（线工艺起点开胶）：开头就是出胶段，不画成空走
+      let glue = valveOnAt(c.start, true);
+      for (const step of c.path.steps || []) {
+        if (step.k === 'out') { glue = !!step.on; continue; }
+        if (step.k !== 'line' && step.k !== 'arc') continue;
+        const to = step.to || [];
+        const tx = ix >= 0 && to[ix] !== null && to[ix] !== undefined ? to[ix] : x;
+        const ty = iy >= 0 && to[iy] !== null && to[iy] !== undefined ? to[iy] : y;
+        let pts;
+        if (step.k === 'arc' && ix === 0 && iy === 1 && step.c) pts = arcPoints(x, y, tx, ty, step.c[0], step.c[1], step.cw);
+        else pts = [[x, y], [tx, ty]];
+        out.push({ pts, glue, cmd: c });
+        x = tx; y = ty;
+      }
+    }
+  }
+  return out;
+}
+
+function firstKnown(v, axisNo, t) {
+  if (v !== null && v !== undefined && Number.isFinite(Number(v))) return Number(v);
+  return valueAt(S.axes.get(axisNo)?.samples, t, 'act');
+}
+
+function arcPoints(x0, y0, x1, y1, cx, cy, cw) {
+  const r = Math.hypot(x0 - cx, y0 - cy);
+  const a0 = Math.atan2(y0 - cy, x0 - cx), a1 = Math.atan2(y1 - cy, x1 - cx);
+  let sweep = a1 - a0;
+  if (!cw && sweep <= 0) sweep += Math.PI * 2;
+  if (cw && sweep >= 0) sweep -= Math.PI * 2;
+  const n = Math.max(8, Math.ceil(Math.abs(sweep) * 24));
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + sweep * i / n; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  return pts;
+}
+
+// 已走轨迹：两轴采样时刻合并后插值
+function trail() {
+  const key = S.dataVersion + ':' + S.mapX + ':' + S.mapY;
+  if (S.trailCache && S.trailCache.key === key) return S.trailCache.pts;
+  const ax = S.axes.get(S.mapX), ay = S.axes.get(S.mapY);
+  const pts = [];
+  if (ax && ay && ax.samples.length && ay.samples.length) {
+    const times = [];
+    let i = 0, j = 0;
+    while (i < ax.samples.length || j < ay.samples.length) {
+      const ti = i < ax.samples.length ? ax.samples[i].t : Infinity, tj = j < ay.samples.length ? ay.samples[j].t : Infinity;
+      if (ti <= tj) { times.push(ti); i++; if (ti === tj) j++; } else { times.push(tj); j++; }
+    }
+    for (const t of times) {
+      const x = valueAt(ax.samples, t, 'act'), y = valueAt(ay.samples, t, 'act');
+      if (x !== null && y !== null) pts.push([t, x, y]);
+    }
+  }
+  S.trailCache = { key, pts };
+  return pts;
+}
+
+// ── 模拟出胶（AL7）────────────────────────────────────────────
+// 阀开着时针头在画布两轴上走过的地方就是胶线；原地开阀长成胶点；位置比较等距打点画成一串点；拉丝画成变细的胶丝。
+// 阀状态来自两处：路径外的开关阀（proc valve 事件，带时刻）；路径里的同步开关（out 步骤，只有几何位置，
+// 按这条路径实际走过的长度换算成时刻）。只是示意：胶量、胶宽不是物理模拟。
+const GLUE_MM = 1.0, PULSE_DOT_MM = 0.7, MIN_DOT_MM = 0.5, MAX_DOT_MM = 2.4, STILL_MM = 0.05;
+
+// 路径外的开关阀在 t 时刻是否开着
+function valveOnAt(t, procOnly) {
+  const events = procOnly ? S.procs.filter(p => p.kind === 'valve') : glueModel().valve;
+  let on = false;
+  for (const e of events) { if (e.t > t) break; on = e.on; }
+  return on;
+}
+
+// 一条路径命令在画布两轴上的规划几何：每步的起止累计长度、同步开关与等距打点在路径上的位置
+function pathPlanLengths(c) {
+  const ix = c.axes.indexOf(S.mapX), iy = c.axes.indexOf(S.mapY);
+  if (ix < 0 && iy < 0) return null;
+  let x = firstKnown(c.startPos[ix], S.mapX, c.start), y = firstKnown(c.startPos[iy], S.mapY, c.start);
+  if (x === null || y === null) return null;
+  let s = 0;
+  const outs = [];
+  for (const step of c.path.steps || []) {
+    if (step.k === 'out') { outs.push({ s, on: !!step.on }); continue; }
+    if (step.k !== 'line' && step.k !== 'arc') continue;
+    const to = step.to || [];
+    const tx = ix >= 0 && to[ix] !== null && to[ix] !== undefined ? to[ix] : x;
+    const ty = iy >= 0 && to[iy] !== null && to[iy] !== undefined ? to[iy] : y;
+    const pts = step.k === 'arc' && ix === 0 && iy === 1 && step.c ? arcPoints(x, y, tx, ty, step.c[0], step.c[1], step.cw) : [[x, y], [tx, ty]];
+    for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    x = tx; y = ty;
+  }
+  return { total: s, outs };
+}
+
+// 路径命令期间实际走过的长度 → 时刻（按规划总长等比例校正采样弦长的误差）
+function lengthToTime(c, pts, planTotal) {
+  const t1 = c.end === null ? S.tEnd : c.end;
+  const seq = [];
+  let acc = 0, prev = null;
+  for (const p of pts) {
+    if (p[0] < c.start) continue;
+    if (p[0] > t1) break;
+    if (prev) acc += Math.hypot(p[1] - prev[1], p[2] - prev[2]);
+    seq.push({ t: p[0], s: acc, x: p[1], y: p[2] });
+    prev = p;
+  }
+  if (!seq.length) return null;
+  const scale = c.end !== null && acc > 1e-9 && planTotal > 1e-9 ? planTotal / acc : 1;
+  for (const q of seq) q.s *= scale;
+  return target => {
+    if (target <= seq[0].s) return seq[0];
+    for (let i = 1; i < seq.length; i++) {
+      if (seq[i].s >= target) {
+        const a = seq[i - 1], b = seq[i], f = b.s > a.s ? (target - a.s) / (b.s - a.s) : 1;
+        return { t: a.t + (b.t - a.t) * f, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+      }
+    }
+    return c.end === null ? null : seq[seq.length - 1];   // 还没走到
+  };
+}
+
+function windows(kind) {
+  const out = [];
+  let open = null;
+  for (const p of S.procs) {
+    if (p.kind !== kind) continue;
+    if (p.phase === 'start') { if (!open) open = { t0: p.t, t1: null, ms: p.ms }; }
+    else if (p.phase === 'end' && open) { open.t1 = p.t; out.push(open); open = null; }
+  }
+  if (open) out.push(open);
+  return out;
+}
+
+function glueModel() {
+  const key = S.dataVersion + ':' + S.mapX + ':' + S.mapY;
+  if (S.glueCache && S.glueCache.key === key) return S.glueCache.model;
+  const pts = trail();
+  const valve = S.procs.filter(p => p.kind === 'valve').map(p => ({ t: p.t, on: p.on }));
+  const pulses = [];
+  for (const c of S.cmds.values()) {
+    if (c.kind !== 'Path' || !c.path) continue;
+    const plan = pathPlanLengths(c);
+    if (!plan) continue;
+    const pulse = c.path.pulse;
+    if (!plan.outs.length && !pulse) continue;
+    const at = lengthToTime(c, pts, plan.total);
+    if (!at) continue;
+    for (const o of plan.outs) { const q = at(o.s); if (q) valve.push({ t: q.t, on: o.on }); }
+    if (pulse && Number(pulse.interval) > 0) {
+      for (let i = 0; i < Number(pulse.count); i++) {
+        const q = at(Number(pulse.start) + i * Number(pulse.interval));
+        if (q) pulses.push({ t: q.t, x: q.x, y: q.y });
+      }
+    }
+  }
+  valve.sort((a, b) => a.t - b.t);
+
+  // 阀开着的时段 → 胶线（沿轨迹的点）或胶点（原地）
+  const strokes = [];
+  let on = null;
+  const close = t1 => {
+    const seg = pts.filter(p => p[0] >= on && p[0] <= t1);
+    const p0 = posAt(on), p1 = posAt(t1);
+    if (p0) seg.unshift([on, p0[0], p0[1]]);
+    if (p1) seg.push([t1, p1[0], p1[1]]);
+    if (seg.length) {
+      let still = true;
+      for (const p of seg) if (Math.hypot(p[1] - seg[0][1], p[2] - seg[0][2]) > STILL_MM) { still = false; break; }
+      strokes.push({ t0: on, t1, pts: seg, dot: still });
+    }
+    on = null;
+  };
+  for (const e of valve) {
+    if (e.on && on === null) on = e.t;
+    else if (!e.on && on !== null) close(e.t);
+  }
+  if (on !== null) strokes.push({ t0: on, t1: null, pts: pts.filter(p => p[0] >= on), dot: false, open: true });
+
+  const model = { valve, strokes, pulses, pulls: windows('wirePull'), dwells: windows('dwell') };
+  S.glueCache = { key, model };
+  return model;
+}
+
+// 画布两轴之外名为 Z 的轴在这段时间里移动了多少（判断垂直拉丝）
+function zTravel(t0, t1) {
+  const z = [...S.axes.values()].find(a => (a.name || '').toUpperCase() === 'Z' && a.no !== S.mapX && a.no !== S.mapY);
+  if (!z) return null;
+  const a = valueAt(z.samples, t0, 'act'), b = valueAt(z.samples, t1, 'act');
+  return a === null || b === null ? null : Math.abs(b - a);
+}
+
+function posAt(t) {
+  const ax = S.axes.get(S.mapX), ay = S.axes.get(S.mapY);
+  const x = valueAt(ax?.samples, t, 'act'), y = valueAt(ay?.samples, t, 'act');
+  return x === null || y === null ? null : [x, y];
+}
+
+const GLUE = '#f0b43c', GLUE_EDGE = '#a8701a', GLUE_HI = '#ffe2a1';
+
+function drawGlue(T) {
+  if (!$('showGlue').checked || !S.procs.length && !S.cmds.size) return;
+  const m = glueModel(), cur = S.cursor, px = mm => mm * T.scale;
+  const bead = Math.max(2.5, px(GLUE_MM));
+  sctx.lineCap = 'round'; sctx.lineJoin = 'round';
+
+  // 拉丝：阀关了以后针头带出的胶丝，越拉越细
+  for (const w of m.pulls) {
+    if (w.t0 > cur) continue;
+    const t1 = w.t1 === null ? cur : Math.min(w.t1, cur);
+    const seg = trail().filter(p => p[0] >= w.t0 && p[0] <= t1);
+    const p0 = posAt(w.t0), pe = posAt(t1);
+    if (p0) seg.unshift([w.t0, p0[0], p0[1]]);
+    if (pe) seg.push([t1, pe[0], pe[1]]);
+    if (seg.length < 2) continue;
+    let moved = 0;
+    for (let i = 1; i < seg.length; i++) moved += Math.hypot(seg[i][1] - seg[i - 1][1], seg[i][2] - seg[i - 1][2]);
+    if (moved < STILL_MM) {
+      // 垂直拉丝（只抬 Z）：俯视看不到长度，画一圈细丝表示拉过；Z 也没动（拉丝停留）就不画
+      if (!(zTravel(w.t0, t1) > STILL_MM)) continue;
+      const r = Math.max(9, px(MAX_DOT_MM) + 4);
+      sctx.setLineDash([2, 3]); sctx.strokeStyle = GLUE_HI; sctx.lineWidth = 1.2;
+      sctx.beginPath(); sctx.arc(T.toX(seg[0][1]), T.toY(seg[0][2]), r, 0, Math.PI * 2); sctx.stroke(); sctx.setLineDash([]);
+      continue;
+    }
+    let done = 0;
+    for (let i = 1; i < seg.length; i++) {
+      const d = Math.hypot(seg[i][1] - seg[i - 1][1], seg[i][2] - seg[i - 1][2]);
+      const f = 1 - (done + d / 2) / moved;
+      done += d;
+      sctx.strokeStyle = GLUE_HI; sctx.globalAlpha = 0.9; sctx.lineWidth = Math.max(1.2, bead * 0.7 * f);
+      sctx.beginPath(); sctx.moveTo(T.toX(seg[i - 1][1]), T.toY(seg[i - 1][2])); sctx.lineTo(T.toX(seg[i][1]), T.toY(seg[i][2])); sctx.stroke();
+    }
+    sctx.globalAlpha = 1;
+  }
+
+  // 胶线与胶点：只画到游标时刻
+  for (const st of m.strokes) {
+    if (st.t0 > cur) continue;
+    const t1 = st.t1 === null ? cur : Math.min(st.t1, cur);
+    if (st.dot) {
+      const r = Math.min(MAX_DOT_MM, MIN_DOT_MM + 0.9 * Math.sqrt(Math.max(0, t1 - st.t0) / 3e5));
+      const cx = T.toX(st.pts[0][1]), cy = T.toY(st.pts[0][2]), rp = Math.max(3, px(r));
+      sctx.fillStyle = GLUE; sctx.beginPath(); sctx.arc(cx, cy, rp, 0, Math.PI * 2); sctx.fill();
+      sctx.strokeStyle = GLUE_EDGE; sctx.lineWidth = 1; sctx.stroke();
+      sctx.fillStyle = GLUE_HI; sctx.beginPath(); sctx.arc(cx - rp * 0.3, cy - rp * 0.3, rp * 0.3, 0, Math.PI * 2); sctx.fill();
+      continue;
+    }
+    const seg = st.pts.filter(p => p[0] <= t1);
+    const pe = posAt(t1);
+    if (pe && t1 > (seg.length ? seg[seg.length - 1][0] : -Infinity)) seg.push([t1, pe[0], pe[1]]);
+    if (seg.length < 2) continue;
+    // 胶宽随速度：同一条胶线里走得慢的地方（起点、拐角）胶更宽
+    const speeds = [];
+    for (let i = 1; i < seg.length; i++) { const dt = (seg[i][0] - seg[i - 1][0]) / 1e6; if (dt > 0) speeds.push(Math.hypot(seg[i][1] - seg[i - 1][1], seg[i][2] - seg[i - 1][2]) / dt); }
+    const sorted = speeds.filter(v => v > 0.01).sort((a, b) => a - b);
+    const ref = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 1;
+    for (const pass of [0, 1]) {
+      for (let i = 1; i < seg.length; i++) {
+        const dt = (seg[i][0] - seg[i - 1][0]) / 1e6;
+        const v = dt > 0 ? Math.hypot(seg[i][1] - seg[i - 1][1], seg[i][2] - seg[i - 1][2]) / dt : ref;
+        const k = Math.max(0.75, Math.min(1.6, Math.sqrt(ref / Math.max(v, ref * 0.2))));
+        sctx.strokeStyle = pass ? GLUE : GLUE_EDGE; sctx.lineWidth = pass ? bead * k : bead * k + 1.6;
+        sctx.beginPath(); sctx.moveTo(T.toX(seg[i - 1][1]), T.toY(seg[i - 1][2])); sctx.lineTo(T.toX(seg[i][1]), T.toY(seg[i][2])); sctx.stroke();
+      }
+    }
+    sctx.strokeStyle = GLUE_HI; sctx.globalAlpha = 0.5; sctx.lineWidth = Math.max(1, bead * 0.25);
+    sctx.beginPath(); seg.forEach((p, i) => i ? sctx.lineTo(T.toX(p[1]), T.toY(p[2])) : sctx.moveTo(T.toX(p[1]), T.toY(p[2]))); sctx.stroke();
+    sctx.globalAlpha = 1;
+  }
+
+  // 位置比较等距打点
+  const rp = Math.max(2.5, px(PULSE_DOT_MM));
+  for (const d of m.pulses) {
+    if (d.t > cur) continue;
+    sctx.fillStyle = GLUE; sctx.beginPath(); sctx.arc(T.toX(d.x), T.toY(d.y), rp, 0, Math.PI * 2); sctx.fill();
+    sctx.strokeStyle = GLUE_EDGE; sctx.lineWidth = 1; sctx.stroke();
+  }
+  sctx.lineCap = 'butt'; sctx.lineJoin = 'miter';
+}
+
+// 游标时刻的工艺状态：阀、停留（剩余）、拉丝
+function processStateAt(t) {
+  const m = glueModel();
+  let valve = false;
+  for (const e of m.valve) { if (e.t > t) break; valve = e.on; }
+  const dwell = m.dwells.find(w => w.t0 <= t && (w.t1 === null || t <= w.t1)) || null;
+  const pull = m.pulls.some(w => w.t0 <= t && (w.t1 === null || t <= w.t1));
+  return { valve, dwell, pull };
+}
+
+function drawNeedleState(T, px, py) {
+  if (!$('showGlue').checked || !S.procs.length && !glueModel().valve.length) return;
+  const st = processStateAt(S.cursor);
+  if (st.valve) {
+    sctx.fillStyle = GLUE; sctx.globalAlpha = 0.35; sctx.beginPath(); sctx.arc(px, py, 14, 0, Math.PI * 2); sctx.fill(); sctx.globalAlpha = 1;
+  }
+  if (st.dwell && st.dwell.ms > 0) {
+    const f = Math.min(1, (S.cursor - st.dwell.t0) / (st.dwell.ms * 1000));
+    sctx.strokeStyle = '#ffffff'; sctx.lineWidth = 2.2;
+    sctx.beginPath(); sctx.arc(px, py, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); sctx.stroke();
+  }
+  const tags = [];
+  if (st.valve) tags.push('出胶'); if (st.dwell) tags.push('停留 ' + Math.round(st.dwell.ms || 0) + ' ms'); if (st.pull) tags.push('拉丝');
+  if (tags.length) {
+    sctx.font = '11px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    const text = tags.join(' · '), w = sctx.measureText(text).width + 10;
+    sctx.fillStyle = 'rgba(16,35,43,.85)'; sctx.fillRect(px + 20, py - 26, w, 17);
+    sctx.fillStyle = st.valve ? GLUE : '#e6eef0'; sctx.fillText(text, px + 25, py - 13);
+  }
+}
+
+// ── 画布 ─────────────────────────────────────────────────────
+const stage = $('stage'), sctx = stage.getContext('2d');
+let world = null; // { minX, maxX, minY, maxY }
+
+function sizeCanvas(cv) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w: r.width, h: r.height, dpr };
+}
+
+function fitWorld() {
+  const box = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  const add = (x, y) => { if (x < box.minX) box.minX = x; if (x > box.maxX) box.maxX = x; if (y < box.minY) box.minY = y; if (y > box.maxY) box.maxY = y; };
+  for (const p of trail()) add(p[1], p[2]);
+  for (const seg of plannedSegments()) for (const p of seg.pts) add(p[0], p[1]);
+  if (!Number.isFinite(box.minX)) {
+    const ax = S.axes.get(S.mapX), ay = S.axes.get(S.mapY);
+    if (ax && ay && ax.min !== null && ax.max !== null && ay.min !== null && ay.max !== null) { add(ax.min, ay.min); add(ax.max, ay.max); }
+    else { add(-10, -10); add(10, 10); }
+  }
+  const padX = Math.max((box.maxX - box.minX) * 0.08, 2), padY = Math.max((box.maxY - box.minY) * 0.08, 2);
+  world = { minX: box.minX - padX, maxX: box.maxX + padX, minY: box.minY - padY, maxY: box.maxY + padY };
+  S.view.zoom = 1; S.view.panX = 0; S.view.panY = 0; S.view.fitted = true;
+  S.view.checkedN = 0; S.view.checkedCmds = -1;
+}
+
+// 用户没动过视图时，新数据跑出画面就重新适应（运动开始前打开查看器时，第一次是按空数据定的范围）
+function contentEscapes() {
+  const inside = (x, y) => x >= world.minX && x <= world.maxX && y >= world.minY && y <= world.maxY;
+  const pts = trail();
+  if (S.view.checkedN > pts.length) S.view.checkedN = 0;
+  for (let i = S.view.checkedN; i < pts.length; i++) if (!inside(pts[i][1], pts[i][2])) return true;
+  S.view.checkedN = pts.length;
+  if (S.cmds.size !== S.view.checkedCmds) {
+    S.view.checkedCmds = S.cmds.size;
+    for (const seg of plannedSegments()) for (const p of seg.pts) if (!inside(p[0], p[1])) return true;
+  }
+  return false;
+}
+
+function transform(w, h) {
+  const margin = 46;
+  const bw = world.maxX - world.minX, bh = world.maxY - world.minY;
+  const scale = Math.min((w - margin * 2) / bw, (h - margin * 2) / bh) * S.view.zoom;
+  const cx = (world.minX + world.maxX) / 2, cy = (world.minY + world.maxY) / 2;
+  const ox = w / 2 + S.view.panX, oy = h / 2 + S.view.panY;
+  return { scale, toX: x => ox + (x - cx) * scale, toY: y => oy - (y - cy) * scale, fromX: px => cx + (px - ox) / scale, fromY: py => cy - (py - oy) / scale };
+}
+
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+
+function drawStage() {
+  const { w, h, dpr } = sizeCanvas(stage);
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sctx.fillStyle = '#10232b'; sctx.fillRect(0, 0, w, h);
+  if (!S.session || S.mapX === null || S.mapY === null) { $('stageReadout').textContent = ''; return; }
+  if (!S.view.fitted || !world || (!S.view.user && contentEscapes())) fitWorld();
+  const T = transform(w, h);
+
+  // 网格
+  const step = niceStep(60 / T.scale);
+  const x0 = Math.floor(T.fromX(0) / step) * step, x1 = T.fromX(w), y0 = Math.floor(T.fromY(h) / step) * step, y1 = T.fromY(0);
+  sctx.lineWidth = 1; sctx.font = '10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+  for (let x = x0; x <= x1; x += step) { const px = Math.round(T.toX(x)) + 0.5; sctx.strokeStyle = Math.abs(x) < step / 2 ? '#3d606b' : '#1d3842'; sctx.beginPath(); sctx.moveTo(px, 0); sctx.lineTo(px, h); sctx.stroke(); sctx.fillStyle = '#5f818b'; sctx.fillText(fmt(x, step < 1 ? 1 : 0), px + 3, h - 6); }
+  for (let y = y0; y <= y1; y += step) { const py = Math.round(T.toY(y)) + 0.5; sctx.strokeStyle = Math.abs(y) < step / 2 ? '#3d606b' : '#1d3842'; sctx.beginPath(); sctx.moveTo(0, py); sctx.lineTo(w, py); sctx.stroke(); sctx.fillStyle = '#5f818b'; sctx.fillText(fmt(y, step < 1 ? 1 : 0), 4, py - 3); }
+  sctx.fillStyle = '#7fa1ab'; sctx.fillText(axisLabel(S.mapX) + ' →', w - 60, h - 20); sctx.fillText('↑ ' + axisLabel(S.mapY), 8, 16 + 20);
+
+  // 软限位
+  const ax = S.axes.get(S.mapX), ay = S.axes.get(S.mapY);
+  if ($('showLimits').checked && ax && ay && ax.min !== null && ax.max !== null && ay.min !== null && ay.max !== null) {
+    sctx.setLineDash([6, 5]); sctx.strokeStyle = '#a77d3a'; sctx.lineWidth = 1.2;
+    sctx.strokeRect(T.toX(ax.min), T.toY(ay.max), (ax.max - ax.min) * T.scale, (ay.max - ay.min) * T.scale);
+    sctx.setLineDash([]); sctx.fillStyle = '#c99a52'; sctx.fillText('软限位', T.toX(ax.min) + 4, T.toY(ay.max) + 12);
+  }
+
+  // 规划路径
+  if ($('showPlan').checked) {
+    for (const seg of plannedSegments()) {
+      const sel = S.selectedCmd !== null && seg.cmd.id === S.selectedCmd;
+      sctx.beginPath();
+      seg.pts.forEach((p, i) => i ? sctx.lineTo(T.toX(p[0]), T.toY(p[1])) : sctx.moveTo(T.toX(p[0]), T.toY(p[1])));
+      if (seg.glue) { sctx.setLineDash([]); sctx.strokeStyle = sel ? '#7ff0df' : '#3fd0bdcc'; sctx.lineWidth = sel ? 7 : 6; sctx.globalAlpha = 0.35; sctx.stroke(); sctx.globalAlpha = 1; sctx.lineWidth = 1.5; sctx.strokeStyle = '#3fd0bd'; sctx.stroke(); }
+      else { sctx.setLineDash([5, 5]); sctx.strokeStyle = sel ? '#b9d3da' : '#7d97a1'; sctx.lineWidth = 1.2; sctx.stroke(); sctx.setLineDash([]); }
+    }
+  }
+
+  // 已走轨迹（到游标为止）
+  const pts = trail();
+  if ($('showTrail').checked && pts.length > 1) {
+    sctx.beginPath();
+    let started = false;
+    for (const p of pts) {
+      if (p[0] > S.cursor) break;
+      const px = T.toX(p[1]), py = T.toY(p[2]);
+      if (!started) { sctx.moveTo(px, py); started = true; } else sctx.lineTo(px, py);
+    }
+    const cx = valueAt(ax?.samples, S.cursor, 'act'), cy = valueAt(ay?.samples, S.cursor, 'act');
+    if (started && cx !== null && cy !== null) sctx.lineTo(T.toX(cx), T.toY(cy));
+    sctx.strokeStyle = '#f3f6f6'; sctx.lineWidth = 1.6; sctx.stroke();
+  }
+
+  // 模拟出胶（盖在已走轨迹上）
+  drawGlue(T);
+
+  // 当前位置
+  const cx = valueAt(ax?.samples, S.cursor, 'act'), cy = valueAt(ay?.samples, S.cursor, 'act');
+  if (cx !== null && cy !== null) {
+    const px = T.toX(cx), py = T.toY(cy);
+    drawNeedleState(T, px, py);
+    sctx.strokeStyle = '#ffffff'; sctx.lineWidth = 1;
+    sctx.beginPath(); sctx.arc(px, py, 9, 0, Math.PI * 2); sctx.stroke();
+    sctx.beginPath(); sctx.moveTo(px - 14, py); sctx.lineTo(px + 14, py); sctx.moveTo(px, py - 14); sctx.lineTo(px, py + 14); sctx.stroke();
+    sctx.fillStyle = '#3fd0bd'; sctx.beginPath(); sctx.arc(px, py, 3.5, 0, Math.PI * 2); sctx.fill();
+    $('stageReadout').textContent = axisLabel(S.mapX) + ' ' + fmt(cx, 3) + ' · ' + axisLabel(S.mapY) + ' ' + fmt(cy, 3) + ' ' + (ax.unit || '') + '  |  缩放 ' + Math.round(S.view.zoom * 100) + '%';
+  }
+}
+
+// ── 3D 视图（three.js r160，vendor/three.min.js） ───────────────────────
+// 只画数据源给的数据：轨迹、规划路径、阀开段（实体胶条）、软限位；针头是示意外形，不代表真实尺寸。
+const V3 = { ready: false, failed: null, renderer: null, scene: null, camera: null, root: null, key: '', fitted: false,
+  target: null, user: false, fitBox: null, lastBuild: 0, dataKey: '', catchUp: 0, yaw: -0.75, pitch: 0.6, dist: 400, zScale: 1, diag: 100, floor: 0, trail: null, trailTimes: [], glue: [], beads: [], needle: null, drop: null };
+
+function setDim(dim) {
+  if (dim === '3d' && !init3D()) { $('msg3d').hidden = false; }
+  S.dim = dim;
+  for (const b of $('dimSeg').children) b.classList.toggle('active', b.dataset.dim === dim);
+  $('stage').hidden = dim === '3d';
+  $('stage3d').hidden = dim !== '3d' || !V3.ready;
+  $('msg3d').hidden = dim !== '3d' || V3.ready;
+  $('view3d').hidden = $('zScale').hidden = dim !== '3d';
+  S.dirty = true;
+}
+
+function init3D() {
+  if (V3.ready) return true;
+  if (typeof THREE === 'undefined') { V3.failed = '3D 视图需要 vendor/three.min.js：请和 index.html 放在一起（Host 输出目录 axislab\\vendor\\）。'; $('msg3d').textContent = V3.failed; return false; }
+  try {
+    const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(window.devicePixelRatio || 1);
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    $('stage3d').appendChild(r.domElement);
+    r.domElement.style.width = '100%'; r.domElement.style.height = '100%'; r.domElement.style.display = 'block';
+    V3.renderer = r;
+  } catch (e) {
+    V3.failed = '这台电脑的浏览器无法启用 WebGL，3D 视图不可用（2D 视图不受影响）。';
+    $('msg3d').textContent = V3.failed;
+    return false;
+  }
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x10232b);
+  scene.add(new THREE.HemisphereLight(0xcfe9f0, 0x0b1a20, 0.9));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  scene.add(sun, sun.target);
+  V3.sun = sun;
+  const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 100000);
+  cam.up.set(0, 0, 1);
+  V3.scene = scene; V3.camera = cam; V3.target = new THREE.Vector3();
+  V3.ready = true;
+  return true;
+}
+
+const v3 = (x, y, z) => new THREE.Vector3(x, y, (z ?? 0) * V3.zScale);
+const axisVal = (no, t) => no === null ? 0 : valueAt(S.axes.get(no)?.samples, t, 'act');
+
+// 三轴采样时刻合并后插值：[t, x, y, z]
+function trail3() {
+  const list = [S.mapX, S.mapY, S.mapZ].filter(n => n !== null).map(n => S.axes.get(n)).filter(Boolean);
+  const times = [...new Set(list.flatMap(a => a.samples.map(p => p.t)))].sort((a, b) => a - b);
+  const out = [];
+  for (const t of times) {
+    const x = axisVal(S.mapX, t), y = axisVal(S.mapY, t), z = axisVal(S.mapZ, t);
+    if (x !== null && y !== null && z !== null) out.push([t, x, y, z]);
+  }
+  return out;
+}
+
+// 插补路径几何（3D）：圆弧在 XY 平面，Z 线性变化（螺旋）
+function plannedSegments3() {
+  const out = [];
+  for (const c of S.cmds.values()) {
+    if (c.kind !== 'Path' || !c.path) continue;
+    const ix = c.axes.indexOf(S.mapX), iy = c.axes.indexOf(S.mapY), iz = S.mapZ === null ? -1 : c.axes.indexOf(S.mapZ);
+    if (ix < 0 && iy < 0 && iz < 0) continue;
+    let x = firstKnown(c.startPos[ix], S.mapX, c.start), y = firstKnown(c.startPos[iy], S.mapY, c.start);
+    let z = S.mapZ === null ? 0 : firstKnown(c.startPos[iz], S.mapZ, c.start);
+    if (x === null || y === null || z === null) continue;
+    let glue = false;
+    for (const step of c.path.steps || []) {
+      if (step.k === 'out') { glue = !!step.on; continue; }
+      if (step.k !== 'line' && step.k !== 'arc') continue;
+      const to = step.to || [];
+      const pick = (i, cur) => i >= 0 && to[i] !== null && to[i] !== undefined ? to[i] : cur;
+      const tx = pick(ix, x), ty = pick(iy, y), tz = pick(iz, z);
+      let pts;
+      if (step.k === 'arc' && ix === 0 && iy === 1 && step.c) {
+        const xy = arcPoints(x, y, tx, ty, step.c[0], step.c[1], step.cw);
+        pts = xy.map((p, i) => [p[0], p[1], z + (tz - z) * i / (xy.length - 1)]);
+      } else pts = [[x, y, z], [tx, ty, tz]];
+      out.push({ pts, glue });
+      x = tx; y = ty; z = tz;
+    }
+  }
+  return out;
+}
+
+function disposeTree(obj) {
+  obj.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
+}
+
+function rebuild3D() {
+  if (V3.root) { V3.scene.remove(V3.root); disposeTree(V3.root); }
+  const root = new THREE.Group(); V3.root = root; V3.scene.add(root);
+  const pts = trail3(), plan = plannedSegments3();
+  const ax = S.axes.get(S.mapX), ay = S.axes.get(S.mapY), az = S.mapZ === null ? null : S.axes.get(S.mapZ);
+  const box = new THREE.Box3();
+  for (const p of pts) box.expandByPoint(v3(p[1], p[2], p[3]));
+  for (const seg of plan) for (const p of seg.pts) box.expandByPoint(v3(p[0], p[1], p[2]));
+  const hasLimits = ax && ay && az && [ax.min, ax.max, ay.min, ay.max, az.min, az.max].every(v => v !== null);
+  if (box.isEmpty()) {
+    if (hasLimits) { box.expandByPoint(v3(ax.min, ay.min, az.min)); box.expandByPoint(v3(ax.max, ay.max, az.max)); }
+    else box.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(20, 20, 20));
+  }
+  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+  V3.diag = Math.max(size.length(), 10);
+  V3.floor = hasLimits && $('showLimits').checked ? Math.min(az.min * V3.zScale, box.min.z) : box.min.z - V3.diag * 0.05;
+  // 没手动动过视图时，内容超出上次适应的范围就重新适应
+  if (!V3.fitted || (!V3.user && V3.fitBox && !V3.fitBox.containsBox(box))) {
+    V3.target.copy(center); V3.dist = V3.diag * 1.5; V3.fitted = true;
+    V3.fitBox = box.clone().expandByScalar(V3.diag * 0.1);
+  }
+
+  // 地面与网格
+  const span = Math.max(size.x, size.y, 10) * 1.4;
+  const step = niceStep(span / 12);
+  const grid = new THREE.GridHelper(Math.ceil(span / step) * step, Math.ceil(span / step), 0x3d606b, 0x24434e);
+  grid.rotation.x = Math.PI / 2; grid.position.set(center.x, center.y, V3.floor + 0.01); root.add(grid);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(span * 1.3, span * 1.3), new THREE.MeshStandardMaterial({ color: 0x16313a, roughness: 1 }));
+  ground.position.set(center.x, center.y, V3.floor); ground.receiveShadow = true; root.add(ground);
+  V3.sun.position.set(center.x - V3.diag * 0.4, center.y - V3.diag * 0.6, center.z + V3.diag * 1.5);
+  V3.sun.target.position.copy(center);
+  Object.assign(V3.sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.1, far: V3.diag * 5 });
+  V3.sun.shadow.camera.updateProjectionMatrix();
+
+  // 软限位
+  if (hasLimits && $('showLimits').checked) {
+    const lb = new THREE.Box3(v3(ax.min, ay.min, az.min), v3(ax.max, ay.max, az.max));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...lb.getSize(new THREE.Vector3()).toArray())),
+      new THREE.LineBasicMaterial({ color: 0xa77d3a, transparent: true, opacity: 0.8 }));
+    edges.position.copy(lb.getCenter(new THREE.Vector3())); root.add(edges);
+  }
+
+  // 规划路径：空走虚线，带出胶步骤的段画青色细线
+  if ($('showPlan').checked) for (const seg of plan) {
+    const g = new THREE.BufferGeometry().setFromPoints(seg.pts.map(p => v3(p[0], p[1], p[2])));
+    const line = new THREE.Line(g, seg.glue ? new THREE.LineBasicMaterial({ color: 0x3fd0bd }) : new THREE.LineDashedMaterial({ color: 0x7d97a1, dashSize: V3.diag / 120, gapSize: V3.diag / 120 }));
+    line.computeLineDistances(); root.add(line);
+  }
+
+  // 已走轨迹（按游标截断）
+  const pos = new Float32Array(pts.length * 3);
+  pts.forEach((p, i) => { pos[i * 3] = p[1]; pos[i * 3 + 1] = p[2]; pos[i * 3 + 2] = p[3] * V3.zScale; });
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  V3.trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ color: 0xf3f6f6 }));
+  V3.trail.visible = $('showTrail').checked; root.add(V3.trail);
+  V3.trailTimes = pts.map(p => p[0]);
+
+  // 胶条：用 master 的出胶模型（glueModel：路径外开关阀事件 + 路径内同步出胶换算的时段）。
+  // 沿实际轨迹的胶线做成管道、按游标截断；原地出胶的胶点和等距打点画成小球，到时刻才出现。
+  V3.glue = []; V3.beads = [];
+  const radius = Math.max(V3.diag * 0.004, 0.05), radial = 10;
+  const at = t => [t, axisVal(S.mapX, t), axisVal(S.mapY, t), axisVal(S.mapZ, t)];
+  const model = $('showGlue').checked ? glueModel() : { strokes: [], pulses: [] };
+  // 与 2D 模拟出胶同色（GLUE #f0b43c）
+  const beadMat = new THREE.MeshStandardMaterial({ color: 0xf0b43c, emissive: 0x4a2f06, roughness: 0.35 });
+  const addBead = (t, r) => {
+    const p = at(t);
+    if (p.slice(1).some(v => v === null)) return;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), beadMat);
+    m.position.copy(v3(p[1], p[2], p[3])); m.castShadow = true; root.add(m);
+    V3.beads.push({ mesh: m, t });
+  };
+  for (const st of model.strokes) {
+    const a = st.t0, b = st.t1 === null || st.t1 === undefined ? S.tEnd : st.t1;
+    if (st.dot) { addBead(a, radius * 2.2); continue; }
+    const seg = [at(a)];
+    for (const p of pts) if (p[0] > a && p[0] < b) seg.push(p);
+    seg.push(at(Math.min(b, S.tEnd)));
+    const clean = seg.filter((p, i) => !p.slice(1).some(v => v === null) && (i === 0 || Math.hypot(p[1] - seg[i - 1][1], p[2] - seg[i - 1][2], (p[3] - seg[i - 1][3]) * V3.zScale) > 1e-6));
+    if (clean.length < 2) continue;
+    const path = new THREE.CurvePath();
+    const lengths = [0];
+    for (let i = 1; i < clean.length; i++) {
+      const p0 = v3(clean[i - 1][1], clean[i - 1][2], clean[i - 1][3]), p1 = v3(clean[i][1], clean[i][2], clean[i][3]);
+      path.add(new THREE.LineCurve3(p0, p1)); lengths.push(lengths[i - 1] + p0.distanceTo(p1));
+    }
+    const total = lengths[lengths.length - 1];
+    const segs = Math.min(4000, Math.max(8, Math.ceil(total / (radius * 0.8))));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(path, segs, radius, radial, false), beadMat);
+    tube.castShadow = true; root.add(tube);
+    V3.glue.push({ tube, times: clean.map(p => p[0]), lengths, total, segs, radial });
+  }
+  for (const q of model.pulses || []) addBead(q.t, radius * 1.4);
+
+  // 针头（示意外形，尺寸按场景大小，不是真实针头）
+  const k = V3.diag * 0.02;
+  const needle = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0xd9e2e5, metalness: 0.7, roughness: 0.25 });
+  const parts = [
+    [new THREE.ConeGeometry(0.35 * k, 2 * k, 20), metal, 1 * k],
+    [new THREE.CylinderGeometry(1 * k, 1 * k, 5 * k, 24), new THREE.MeshStandardMaterial({ color: 0x3a4b52, metalness: 0.4, roughness: 0.4 }), 4.5 * k],
+    [new THREE.CylinderGeometry(1.6 * k, 1.6 * k, 8 * k, 24), new THREE.MeshStandardMaterial({ color: 0xe0a54a, roughness: 0.5 }), 11 * k],
+  ];
+  for (const [geo, mat, z] of parts) { const m = new THREE.Mesh(geo, mat); m.rotation.x = Math.PI / 2; if (geo.type === 'ConeGeometry') m.rotation.x = -Math.PI / 2; m.position.z = z; m.castShadow = true; needle.add(m); }
+  V3.needle = needle; root.add(needle);
+  V3.drop = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineDashedMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, dashSize: V3.diag / 150, gapSize: V3.diag / 150 }));
+  root.add(V3.drop);
+}
+
+function markUserView() { if (S.dim === '3d') V3.user = true; else S.view.user = true; }
+
+function setView3D(name) {
+  const views = { iso: [-0.75, 0.6], top: [0, 1.5607], front: [0, 0.02], side: [-Math.PI / 2, 0.02] };
+  [V3.yaw, V3.pitch] = views[name] || views.iso;
+}
+
+function drag3D(d, dx, dy) {
+  if (!V3.ready) return;
+  if (d.pan && d.target) {
+    const cam = V3.camera, scale = V3.dist * 0.0016;
+    const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    V3.target.copy(d.target).addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
+  } else {
+    V3.yaw = d.yaw - dx * 0.008;
+    V3.pitch = Math.max(-0.2, Math.min(1.5607, d.pitch + dy * 0.008));
+  }
+}
+
+function draw3D() {
+  if (!V3.ready) return;
+  if (!S.session) {
+    // 清空回放后：拆掉旧的场景内容并重画一帧空白，否则 WebGL 画布会一直留着最后一帧
+    if (V3.root) {
+      V3.scene.remove(V3.root); disposeTree(V3.root);
+      V3.root = null; V3.key = ''; V3.trail = null; V3.glue = []; V3.beads = []; V3.needle = null; V3.drop = null;
+      V3.renderer.render(V3.scene, V3.camera);
+    }
+    return;
+  }
+  if (S.mapX === null || S.mapY === null) return;
+  const key = [S.dataVersion, S.mapX, S.mapY, S.mapZ, V3.zScale, $('showPlan').checked, $('showLimits').checked, $('showTrail').checked, $('showGlue').checked].join(':');
+  // 只有数据变了（实时模式每批采样都会变）时最多每 300 ms 重建一次；其他设置变了立即重建
+  const now = performance.now();
+  const settings = key.slice(key.indexOf(':'));
+  // 点“适应”只清 V3.fitted、数据不变（回放 / 离线）时 key 也不变，所以要单独触发重建
+  if (key !== V3.key || !V3.fitted) {
+    if (settings !== V3.dataKey || !V3.fitted || now - V3.lastBuild > 300) {
+      V3.key = key; V3.dataKey = settings; V3.lastBuild = now; rebuild3D();
+    } else if (!V3.catchUp) {
+      // 跳过了这次重建：节流时间一到补画一次，否则最后一批数据（或暂停跟随时）会一直漏画
+      V3.catchUp = setTimeout(() => { V3.catchUp = 0; S.dirty = true; }, Math.max(10, 310 - (now - V3.lastBuild)));
+    }
+  }
+
+  // 游标截断：轨迹按采样点、胶条按长度比例
+  const n = lowerBoundNum(V3.trailTimes, S.cursor + 1);
+  V3.trail.geometry.setDrawRange(0, n);
+  for (const g of V3.glue) {
+    let len;
+    if (S.cursor <= g.times[0]) len = 0;
+    else if (S.cursor >= g.times[g.times.length - 1]) len = g.total;
+    else { const i = lowerBoundNum(g.times, S.cursor); const f = (S.cursor - g.times[i - 1]) / Math.max(1, g.times[i] - g.times[i - 1]); len = g.lengths[i - 1] + (g.lengths[i] - g.lengths[i - 1]) * f; }
+    g.tube.geometry.setDrawRange(0, Math.floor(len / Math.max(g.total, 1e-9) * g.segs) * g.radial * 6);
+  }
+  for (const bd of V3.beads) bd.mesh.visible = bd.t <= S.cursor;
+  const x = axisVal(S.mapX, S.cursor), y = axisVal(S.mapY, S.cursor), z = axisVal(S.mapZ, S.cursor);
+  if (x !== null && y !== null && z !== null) {
+    const tip = v3(x, y, z);
+    V3.needle.position.copy(tip); V3.needle.visible = true;
+    V3.drop.geometry.setFromPoints([tip, new THREE.Vector3(x, y, V3.floor)]); V3.drop.computeLineDistances();
+    const ax = S.axes.get(S.mapX);
+    $('stageReadout').textContent = axisLabel(S.mapX) + ' ' + fmt(x, 3) + ' · ' + axisLabel(S.mapY) + ' ' + fmt(y, 3) + ' · ' + (S.mapZ === null ? 'Z 0' : axisLabel(S.mapZ) + ' ' + fmt(z, 3)) + ' ' + (ax?.unit || '') + (V3.zScale !== 1 ? '  |  Z 显示 ×' + V3.zScale : '') + '  |  针头为示意';
+  } else V3.needle.visible = false;
+
+  const wrapRect = $('stageWrap').getBoundingClientRect();
+  const w = Math.max(1, Math.round(wrapRect.width)), h = Math.max(1, Math.round(wrapRect.height));
+  const r = V3.renderer, size = r.getSize(new THREE.Vector2());
+  if (size.x !== w || size.y !== h) { r.setSize(w, h, false); V3.camera.aspect = w / h; V3.camera.updateProjectionMatrix(); }
+  const cp = Math.cos(V3.pitch);
+  V3.camera.position.set(V3.target.x + V3.dist * cp * Math.sin(V3.yaw), V3.target.y - V3.dist * cp * Math.cos(V3.yaw), V3.target.z + V3.dist * Math.sin(V3.pitch));
+  V3.camera.near = V3.dist / 200; V3.camera.far = V3.dist * 20; V3.camera.updateProjectionMatrix();
+  V3.camera.lookAt(V3.target);
+  r.render(V3.scene, V3.camera);
+}
+
+function lowerBoundNum(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid] < t) lo = mid + 1; else hi = mid; } return lo; }
+
+// ── 曲线 ─────────────────────────────────────────────────────
+const chart = $('chart'), cctx = chart.getContext('2d');
+
+function chartSeries() {
+  const res = [];
+  [...S.axes.values()].forEach((a, i) => {
+    if (S.hiddenSeries.has(a.no)) return;
+    const color = COLORS[i % COLORS.length];
+    if (S.curve === 'position') res.push({ a, color, at: t => valueAt(a.samples, t, 'act') });
+    else if (S.curve === 'velocity') { const d = derive(a); res.push({ a, color, at: t => seriesAt(d.vel, t) }); }
+    else if (S.curve === 'acceleration') { const d = derive(a); res.push({ a, color, at: t => seriesAt(d.acc, t) }); }
+  });
+  return res;
+}
+
+function drawChart() {
+  const { w, h, dpr } = sizeCanvas(chart);
+  cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cctx.clearRect(0, 0, w, h);
+  const pl = 46, pr = 8, pt = 8, pb = 20, pw = w - pl - pr, ph = h - pt - pb;
+  cctx.font = '10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+  if (S.curve === 'jerk') {
+    cctx.fillStyle = '#8a9aa0'; cctx.textAlign = 'center';
+    cctx.fillText('不提供：位置采样差分三次误差过大', w / 2, h / 2 - 6);
+    cctx.fillText('需要控制器给出规划值时再显示', w / 2, h / 2 + 10);
+    cctx.textAlign = 'left'; return;
+  }
+  const [t0, t1] = span();
+  if (!S.session || t1 <= t0) return;
+  const series = chartSeries();
+  const n = Math.max(2, Math.floor(pw));
+  let lo = Infinity, hi = -Infinity;
+  const values = series.map(s => { const vs = new Array(n + 1); for (let i = 0; i <= n; i++) { const v = s.at(t0 + (t1 - t0) * i / n); vs[i] = v; if (v !== null) { if (v < lo) lo = v; if (v > hi) hi = v; } } return vs; });
+  if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
+  if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const X = i => pl + pw * i / n, Y = v => pt + (hi - v) / (hi - lo) * ph;
+  cctx.strokeStyle = '#e5ece9'; cctx.fillStyle = '#7b8d92'; cctx.lineWidth = 1; cctx.setLineDash([3, 3]);
+  for (let k = 0; k <= 3; k++) { const v = hi - (hi - lo) * k / 3, y = Math.round(Y(v)) + 0.5; cctx.beginPath(); cctx.moveTo(pl, y); cctx.lineTo(w - pr, y); cctx.stroke(); cctx.textAlign = 'right'; cctx.fillText(short(v), pl - 5, y + 3); }
+  cctx.setLineDash([]); cctx.textAlign = 'center';
+  for (let k = 0; k <= 4; k++) { const t = t0 + (t1 - t0) * k / 4; cctx.fillText(fmt((t - (S.t0 || 0)) / 1e6, 2), pl + pw * k / 4, h - 5); }
+  cctx.textAlign = 'left';
+  if (lo < 0 && hi > 0) { cctx.strokeStyle = '#c9d6d2'; cctx.beginPath(); cctx.moveTo(pl, Y(0)); cctx.lineTo(w - pr, Y(0)); cctx.stroke(); }
+  series.forEach((s, k) => {
+    cctx.strokeStyle = darken(s.color); cctx.lineWidth = 1.6; cctx.beginPath();
+    let pen = false;
+    values[k].forEach((v, i) => { if (v === null) { pen = false; return; } if (!pen) { cctx.moveTo(X(i), Y(v)); pen = true; } else cctx.lineTo(X(i), Y(v)); });
+    cctx.stroke();
+  });
+  if (S.cursor >= t0 && S.cursor <= t1) { const x = pl + pw * (S.cursor - t0) / (t1 - t0); cctx.strokeStyle = '#117d75'; cctx.lineWidth = 1.2; cctx.beginPath(); cctx.moveTo(x, pt); cctx.lineTo(x, pt + ph); cctx.stroke(); }
+}
+
+function renderLegend() {
+  const box = $('chartLegend');
+  const unitOf = a => a.unit || '';
+  const suffix = { position: '', velocity: '/s', acceleration: '/s²', jerk: '/s³' }[S.curve];
+  box.textContent = '';
+  [...S.axes.values()].forEach((a, i) => {
+    const label = document.createElement('label');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !S.hiddenSeries.has(a.no);
+    cb.addEventListener('change', () => { if (cb.checked) S.hiddenSeries.delete(a.no); else S.hiddenSeries.add(a.no); S.dirty = true; });
+    const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = COLORS[i % COLORS.length];
+    const name = document.createElement('span'); name.textContent = axisName(a);
+    const val = document.createElement('b');
+    let v = null;
+    if (S.curve === 'position') v = valueAt(a.samples, S.cursor, 'act');
+    else if (S.curve === 'velocity') v = seriesAt(derive(a).vel, S.cursor);
+    else if (S.curve === 'acceleration') v = seriesAt(derive(a).acc, S.cursor);
+    val.textContent = v === null || S.curve === 'jerk' ? '—' : fmt(v, 2) + ' ' + unitOf(a) + suffix;
+    label.append(cb, sw, name, val);
+    box.appendChild(label);
+  });
+  $('chartNote').textContent = {
+    position: '控制器报告的实际位置。',
+    velocity: '由位置采样差分得到（约 10–20 ms 一点），只看趋势。',
+    acceleration: '由速度再差分并轻度平滑，噪声较大，只看趋势。',
+    jerk: '不提供。',
+  }[S.curve];
+}
+
+// ── 面板 ─────────────────────────────────────────────────────
+function renderAxes() {
+  const body = $('axisRows');
+  body.textContent = '';
+  const list = [...S.axes.values()];
+  if (!list.length) { const tr = body.insertRow(); const td = tr.insertCell(); td.colSpan = 3; td.className = 'empty'; td.textContent = '尚无数据'; return; }
+  list.forEach((a, i) => {
+    const s = sampleAt(a.samples, S.cursor);
+    const tr = body.insertRow();
+    const name = tr.insertCell(); const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = COLORS[i % COLORS.length]; name.append(sw, document.createTextNode(axisName(a)));
+    const pos = tr.insertCell(); const v = valueAt(a.samples, S.cursor, 'act'); pos.textContent = v === null ? '—' : fmt(v, 3) + ' ' + (a.unit || '');
+    const st = tr.insertCell(); st.className = 'state' + (s && s.alarm ? ' alarm' : s && s.state === 'Moving' ? ' moving' : '');
+    st.textContent = s ? (s.alarm ? '报警' : (STATE[s.state] || s.state || '—')) + (s.inPos && s.state === 'Standstill' ? ' · 到位' : '') : '—';
+  });
+  $('axisNote').textContent = S.session ? '· ' + (S.mode === 'live' ? '实时' : '游标时刻') : '';
+}
+
+let cmdListVersion = -1;
+function renderCommands() {
+  const list = [...S.cmds.values()].sort((a, b) => a.start - b.start);
+  $('cmdCount').textContent = list.length ? '· ' + list.length + ' 条' : '';
+  const ul = $('cmdList');
+  const current = currentCommand();
+  if (cmdListVersion !== S.dataVersion) {
+    cmdListVersion = S.dataVersion;
+    ul.textContent = '';
+    if (!list.length) { const li = document.createElement('li'); li.className = 'empty'; li.style.display = 'block'; li.textContent = '尚无命令'; ul.appendChild(li); return; }
+    const shown = S.mode === 'live' ? list.slice(-200).reverse() : list.slice(0, 500);
+    for (const c of shown) {
+      const li = document.createElement('li');
+      li.dataset.id = c.id;
+      li.className = c.end === null ? 'running' : c.ok ? '' : 'fail';
+      const icon = document.createElement('span'); icon.className = 'icon'; icon.textContent = c.end === null ? '…' : c.ok ? '✓' : '✗';
+      const what = document.createElement('span'); what.className = 'what';
+      what.textContent = (KIND[c.kind] || c.kind) + ' · ' + c.axes.map(axisLabel).join('/');
+      const sub = document.createElement('small');
+      sub.textContent = describeCommand(c);
+      what.appendChild(sub);
+      const dur = document.createElement('span'); dur.className = 'dur'; dur.textContent = c.end === null ? '进行中' : fmt((c.end - c.start) / 1e6, 3) + ' s';
+      li.append(icon, what, dur);
+      li.addEventListener('click', () => { S.selectedCmd = c.id; seek(c.start); });
+      ul.appendChild(li);
+    }
+  }
+  for (const li of ul.children) li.classList && li.classList.toggle('current', current && String(current.id) === li.dataset.id);
+}
+
+function describeCommand(c) {
+  const parts = ['@' + fmt((c.start - (S.t0 || 0)) / 1e6, 3) + ' s', SOURCE[c.source] || c.source || ''];
+  if (c.kind === 'Path' && c.path) {
+    const steps = c.path.steps || [];
+    const cnt = k => steps.filter(s => s.k === k).length;
+    parts.push(['line', 'arc', 'dwell'].map(k => cnt(k) ? cnt(k) + { line: ' 直线', arc: ' 圆弧', dwell: ' 停留' }[k] : '').filter(Boolean).join(' '));
+    if (c.path.feed) parts.push('F' + short(c.path.feed));
+  } else if (c.kind === 'Jog' || c.kind === 'JogStart') {
+    // 点动的目标只在朝软限位方向时才有：那是“最多走到软限位”，不是要去的点位
+    if (c.target !== null) parts.push('软限位 ' + fmt(c.target, 3));
+  } else if (c.target !== null) parts.push('→ ' + fmt(c.target, 3));
+  if (c.end !== null && !c.ok) parts.push((c.code || '失败') + (c.message ? '：' + c.message : ''));
+  return parts.filter(Boolean).join(' · ');
+}
+
+function currentCommand() {
+  let best = null;
+  for (const c of S.cmds.values()) {
+    const end = c.end === null ? S.tEnd : c.end;
+    if (c.start <= S.cursor && S.cursor <= end && (!best || c.kind === 'Path' || c.start > best.start)) best = c;
+  }
+  return best;
+}
+
+function renderDiag() {
+  const ax = S.axes.get(S.mapX), ay = S.axes.get(S.mapY);
+  if (ax && ay) {
+    const vx = seriesAt(derive(ax).vel, S.cursor), vy = seriesAt(derive(ay).vel, S.cursor);
+    const v = vx === null || vy === null ? null : Math.hypot(vx, vy);
+    $('pathSpeed').firstChild.nodeValue = v === null ? '—' : fmt(v, 1);
+    $('pathSpeed').lastChild.textContent = (ax.unit || '') + '/s';
+  } else $('pathSpeed').firstChild.nodeValue = '—';
+  const c = currentCommand();
+  $('curCmd').textContent = c ? (KIND[c.kind] || c.kind) + ' · ' + c.axes.map(axisLabel).join('/') : '—';
+  $('curCmdStart').textContent = c ? fmt((c.start - (S.t0 || 0)) / 1e6, 3) + ' s' : '—';
+  $('curCmdSource').textContent = c ? (SOURCE[c.source] || c.source || '—') : '—';
+}
+
+function renderEvents() {
+  const items = [];
+  for (const c of S.cmds.values()) if (c.end !== null && !c.ok) items.push({ t: c.end, bad: true, text: (KIND[c.kind] || c.kind) + ' 失败：' + (c.code || '') + (c.message ? ' ' + c.message : '') });
+  for (const a of S.axes.values()) { let prev = false; for (const s of a.samples) { if (s.alarm && !prev) items.push({ t: s.t, bad: true, text: axisName(a) + ' 轴报警' }); prev = s.alarm; } }
+  for (const s of S.scales) if (s.factor !== 1) items.push({ t: s.t, bad: false, text: '仿真倍率 ×' + s.factor + '：此后的节拍不可用' });
+  if (S.dropped) items.push({ t: S.tEnd, bad: false, text: '采集队列满，丢弃轴采样 ' + S.dropped + ' 条（曲线可能有缺口）' });
+  items.sort((a, b) => a.t - b.t);
+  const ul = $('eventList'); ul.textContent = '';
+  if (!items.length) { const li = document.createElement('li'); li.innerHTML = '<span class="lvl">·</span>'; li.appendChild(document.createTextNode('暂无')); ul.appendChild(li); return; }
+  for (const it of items.slice(-50)) {
+    const li = document.createElement('li'); if (it.bad) li.className = 'bad';
+    const lvl = document.createElement('span'); lvl.className = 'lvl'; lvl.textContent = '!';
+    const tx = document.createElement('span'); tx.textContent = fmt((it.t - (S.t0 || 0)) / 1e6, 3) + ' s · ' + it.text;
+    li.append(lvl, tx); li.style.cursor = 'pointer'; li.addEventListener('click', () => seek(it.t));
+    ul.appendChild(li);
+  }
+}
+
+let ctVersion = -1, ctSpanKey = '';
+function renderCt() {
+  const [t0, t1] = span();
+  const body = $('ctBody');
+  const key = S.dataVersion + ':' + t0 + ':' + t1 + ':' + S.selectedCmd + ':' + S.mapX;
+  const list = [...S.cmds.values()].filter(c => (c.end === null ? S.tEnd : c.end) >= t0 && c.start <= t1);
+  if (key !== ctSpanKey) {
+    ctSpanKey = key;
+    body.textContent = '';
+    $('ctSpan').textContent = fmt((t1 - t0) / 1e6, 3);
+    const following = S.mode === 'live' && S.follow;
+    $('ctSpanLabel').textContent = following ? '显示区间（最近 30 s）' : '显示区间（整段）';
+    if (!list.length || t1 <= t0) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '尚无命令'; body.appendChild(d); $('ctFoot').textContent = ''; return; }
+    const ruler = document.createElement('div'); ruler.className = 'ruler';
+    for (let k = 0; k <= 5; k++) { const sp = document.createElement('span'); sp.style.left = (k * 20) + '%'; sp.textContent = fmt((t0 + (t1 - t0) * k / 5 - (S.t0 || 0)) / 1e6, 2) + (k === 5 ? ' s' : ''); ruler.appendChild(sp); }
+    body.appendChild(ruler);
+    const axesUsed = [...S.axes.values()].filter(a => list.some(c => c.axes.includes(a.no)));
+    for (const a of axesUsed) {
+      const lane = document.createElement('div'); lane.className = 'lane';
+      const name = document.createElement('div'); name.className = 'lane-name'; name.textContent = axisName(a);
+      const track = document.createElement('div'); track.className = 'lane-track';
+      for (const c of list.filter(c => c.axes.includes(a.no))) {
+        const end = c.end === null ? S.tEnd : c.end;
+        const left = Math.max(0, (c.start - t0) / (t1 - t0)), right = Math.min(1, (end - t0) / (t1 - t0));
+        const bar = document.createElement('div');
+        bar.className = 'bar' + (c.kind === 'Path' ? ' path' : c.kind === 'Home' ? ' home' : '') + (c.end === null ? ' running' : !c.ok ? ' fail' : '') + (S.selectedCmd === c.id ? ' sel' : '');
+        bar.style.left = (left * 100) + '%'; bar.style.width = Math.max(0.3, (right - left) * 100) + '%';
+        bar.textContent = (KIND[c.kind] || c.kind) + ' ' + fmt((end - c.start) / 1e6, 3);
+        bar.title = (KIND[c.kind] || c.kind) + ' · ' + c.axes.map(axisLabel).join('/') + '\n' + describeCommand(c) + '\n耗时 ' + fmt((end - c.start) / 1e6, 3) + ' s';
+        bar.addEventListener('click', () => { S.selectedCmd = c.id; seek(c.start); });
+        track.appendChild(bar);
+      }
+      const cur = document.createElement('div'); cur.className = 'cursor'; cur.dataset.cursor = '1'; track.appendChild(cur);
+      lane.append(name, track); body.appendChild(lane);
+    }
+    const done = list.filter(c => c.end !== null);
+    const first = Math.min(...list.map(c => c.start)), last = Math.max(...list.map(c => c.end === null ? S.tEnd : c.end));
+    const longest = done.reduce((m, c) => (!m || c.end - c.start > m.end - m.start) ? c : m, null);
+    const foot = $('ctFoot'); foot.textContent = '';
+    const add = (label, value) => { const s = document.createElement('span'); s.append(label + ' '); const b = document.createElement('b'); b.textContent = value; s.appendChild(b); foot.appendChild(s); };
+    const scope = following ? '最近 30 s 内' : '本段内';
+    add(scope + '：首条命令开始 → 末条命令结束', fmt((last - first) / 1e6, 3) + ' s');
+    add('命令', list.length + ' 条' + (list.some(c => c.end !== null && !c.ok) ? '（含失败）' : ''));
+    if (longest) add('最长', (KIND[longest.kind] || longest.kind) + ' ' + fmt((longest.end - longest.start) / 1e6, 3) + ' s · 占 ' + fmt((longest.end - longest.start) / Math.max(1, last - first) * 100, 1) + '%');
+    if (S.scales.some(s => s.factor !== 1)) add('注意', '仿真倍率不为 1，节拍不可用');
+  }
+  const pct = t1 > t0 ? (S.cursor - t0) / (t1 - t0) * 100 : 0;
+  for (const el of body.querySelectorAll('[data-cursor]')) { el.style.left = pct + '%'; el.hidden = pct < 0 || pct > 100; }
+}
+
+function renderHeader() {
+  const s = S.session;
+  const src = $('sourceChip');
+  if (s) {
+    src.hidden = false;
+    src.className = 'chip ' + (s.simulated ? 'warn' : 'bad');
+    src.textContent = (s.simulated ? '仿真 / 虚拟卡' : '实机') + ' · ' + (s.controller || '');
+    src.title = s.source || '';
+  } else src.hidden = true;
+  const scale = S.scales.length ? S.scales[S.scales.length - 1].factor : 1;
+  $('scaleChip').hidden = !s || scale === 1;
+  $('scaleChip').textContent = '仿真倍率 ×' + scale + ' · 节拍不可用';
+  $('dropChip').hidden = !S.dropped;
+  $('dropChip').textContent = '丢弃采样 ' + S.dropped;
+  $('exportBtn').disabled = !S.lines.length;
+  $('clearReplayBtn').disabled = !S.session || !!(S.ws && S.ws.readyState === 1);
+  $('clearBtn').disabled = S.lines.length <= 1;
+  const [t0, t1] = span();
+  const tl = $('timeline');
+  tl.disabled = !s || S.t0 === null;
+  tl.min = 0; tl.max = Math.max(0, Math.round((S.tEnd - (S.t0 || 0)) / 1000));
+  tl.value = Math.round((S.cursor - (S.t0 || 0)) / 1000);
+  $('timeNow').textContent = fmt((S.cursor - (S.t0 || 0)) / 1e6, 3);
+  $('timeEnd').textContent = fmt((S.tEnd - (S.t0 || 0)) / 1e6, 3);
+  $('stageSub').textContent = !s ? '连接数据源或打开录制文件后显示' : S.dim === '3d'
+    ? axisLabel(S.mapX) + '–' + axisLabel(S.mapY) + '–' + (S.mapZ === null ? 'Z(0)' : axisLabel(S.mapZ)) + ' · 3D · 左键旋转、右键或 Shift 平移、滚轮缩放'
+    : axisLabel(S.mapX) + '–' + axisLabel(S.mapY) + ' 平面 · 单位 ' + (S.axes.get(S.mapX)?.unit || '');
+  const badge = $('stageBadge');
+  badge.textContent = !s ? '—' : S.mode === 'live' ? (S.follow ? 'LIVE' : 'LIVE · 已暂停跟随') : 'REPLAY';
+  badge.className = 'badge' + (s && !s.simulated ? ' warn' : '');
+  $('footSession').textContent = s ? '会话 ' + s.sessionId + ' · ' + (s.source || '') + ' · 开始于 ' + (s.startedAt || '') : '未加载会话';
+}
+
+// ── 主循环 ───────────────────────────────────────────────────
+function frame(now) {
+  if (S.playing) {
+    if (S.lastFrame) { S.cursor += (now - S.lastFrame) * 1000 * S.speed; }
+    S.lastFrame = now;
+    if (S.cursor >= S.tEnd) { S.cursor = S.tEnd; pause(); }
+    S.dirty = true;
+  }
+  if (S.mode === 'live' && S.follow && S.cursor !== S.tEnd) { S.cursor = S.tEnd; S.dirty = true; }
+  if (S.dirty) {
+    S.dirty = false;
+    if (S.dim === '3d') draw3D(); else drawStage();
+    drawChart();
+    if (now - S.lastUiUpdate > 100 || !S.playing) {
+      S.lastUiUpdate = now;
+      renderHeader(); renderAxes(); renderLegend(); renderDiag(); renderCommands(); renderEvents(); renderCt();
+    } else { renderHeader(); renderCt(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ── 工具 ─────────────────────────────────────────────────────
+function fmt(v, d = 3) { return v === null || v === undefined || !Number.isFinite(v) ? '—' : Number(v).toFixed(d); }
+function short(v) { const a = Math.abs(v); return a >= 10000 ? (v / 1000).toFixed(0) + 'k' : a >= 1000 ? (v / 1000).toFixed(1) + 'k' : a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2); }
+function darken(c) { return c === '#3fd0bd' ? '#14958a' : c === '#e0a54a' ? '#b97b1e' : c; }
+let toastTimer = 0;
+function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3000); }
+
+// ── 事件绑定 ─────────────────────────────────────────────────
+$('connectBtn').addEventListener('click', () => { if (S.ws || S.wantLive) disconnect(true); else connect(); });
+$('fileInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) openFile(f); e.target.value = ''; });
+$('exportBtn').addEventListener('click', exportRecording);
+$('helpBtn').addEventListener('click', () => $('helpDlg').showModal());
+$('helpClose').addEventListener('click', () => $('helpDlg').close());
+$('modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { setMode(b.dataset.mode); if (b.dataset.mode === 'live') { S.follow = true; $('followChk').checked = true; } } });
+// 回放倍率：三个快捷按钮 + 下拉框选更多，两处保持一致
+function setSpeed(v) {
+  S.speed = v;
+  for (const x of $('speedSeg').children) x.classList.toggle('active', Number(x.dataset.speed) === v);
+  const sel = $('speedSel');
+  if (![...sel.options].some(o => Number(o.value) === v)) sel.add(new Option(v + '×', String(v)));
+  sel.value = [...sel.options].find(o => Number(o.value) === v).value;
+  toast('回放倍率 ' + v + '× · 只影响观看速度');
+}
+$('speedSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSpeed(Number(b.dataset.speed)); });
+$('speedSel').addEventListener('change', e => setSpeed(Number(e.target.value)));
+
+// 画面全屏：按钮或双击画面进入，Esc 或再双击退出。
+// 先把画面铺满整个页面（任何浏览器 / 内嵌页面都可用），再请求浏览器全屏（不允许时只铺满页面）。
+function setFullscreen(on) {
+  const panel = $('stagePanel');
+  panel.classList.toggle('max', on);
+  $('fullBtn').textContent = on ? '退出全屏' : '全屏';
+  if (on && !document.fullscreenElement && panel.requestFullscreen) panel.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  S.dirty = true;
+}
+const isFullscreen = () => $('stagePanel').classList.contains('max');
+$('clearBtn').addEventListener('click', clearTrail);
+$('clearReplayBtn').addEventListener('click', clearReplay);
+$('fullBtn').addEventListener('click',() => setFullscreen(!isFullscreen()));
+$('stageWrap').addEventListener('dblclick', e => { e.preventDefault(); setFullscreen(!isFullscreen()); });
+// 浏览器全屏被 Esc 退出时，铺满页面也一起退出
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isFullscreen()) setFullscreen(false); S.dirty = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && isFullscreen()) setFullscreen(false); });
+$('playBtn').addEventListener('click', () => S.playing ? pause() : play());
+$('toStart').addEventListener('click', () => { pause(); seek(S.t0 ?? 0); });
+$('stepBack').addEventListener('click', () => { pause(); seek(S.cursor - 10000); });
+$('stepFwd').addEventListener('click', () => { pause(); seek(S.cursor + 10000); });
+$('timeline').addEventListener('input', e => { pause(); seek((S.t0 || 0) + Number(e.target.value) * 1000); });
+$('followChk').addEventListener('change', e => { S.follow = e.target.checked; S.dirty = true; });
+$('curveTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.curve = b.dataset.curve; for (const x of $('curveTabs').children) x.classList.toggle('active', x === b); S.dirty = true; });
+for (const id of ['showPlan', 'showTrail', 'showLimits', 'showGlue']) $(id).addEventListener('change', () => { S.dirty = true; });
+$('mapX').addEventListener('change', e => { S.mapX = Number(e.target.value); S.view.fitted = false; S.dirty = true; });
+$('mapY').addEventListener('change', e => { S.mapY = Number(e.target.value); S.view.fitted = false; S.dirty = true; });
+$('mapZ').addEventListener('change', e => { S.mapZ = e.target.value === '' ? null : Number(e.target.value); V3.fitted = false; S.dirty = true; });
+$('dimSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setDim(b.dataset.dim); });
+$('view3d').addEventListener('change', e => { setView3D(e.target.value); S.dirty = true; });
+$('zScale').addEventListener('change', e => { V3.zScale = Number(e.target.value); V3.key = ''; V3.fitted = false; S.dirty = true; });
+$('zoomIn').addEventListener('click', () => { markUserView(); if (S.dim === '3d') V3.dist /= 1.25; else S.view.zoom = Math.min(S.view.zoom * 1.25, 40); S.dirty = true; });
+$('zoomOut').addEventListener('click', () => { markUserView(); if (S.dim === '3d') V3.dist *= 1.25; else S.view.zoom = Math.max(S.view.zoom / 1.25, 0.2); S.dirty = true; });
+$('fitBtn').addEventListener('click', () => { if (S.dim === '3d') { V3.fitted = false; V3.user = false; } else { S.view.fitted = false; S.view.user = false; } S.dirty = true; });
+const wrap = $('stageWrap');
+wrap.addEventListener('wheel', e => { e.preventDefault(); markUserView(); if (S.dim === '3d') { V3.dist *= e.deltaY < 0 ? 1 / 1.15 : 1.15; S.dirty = true; return; } const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; const r = wrap.getBoundingClientRect(); const mx = e.clientX - r.left - r.width / 2 - S.view.panX, my = e.clientY - r.top - r.height / 2 - S.view.panY; const nz = Math.max(0.2, Math.min(40, S.view.zoom * f)); const k = nz / S.view.zoom; S.view.panX -= mx * (k - 1); S.view.panY -= my * (k - 1); S.view.zoom = nz; S.dirty = true; }, { passive: false });
+let drag = null;
+wrap.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, px: S.view.panX, py: S.view.panY, yaw: V3.yaw, pitch: V3.pitch, pan: e.button === 2 || e.shiftKey, target: V3.target ? V3.target.clone() : null }; wrap.setPointerCapture(e.pointerId); });
+wrap.addEventListener('contextmenu', e => { if (S.dim === '3d') e.preventDefault(); });
+wrap.addEventListener('pointermove', e => { if (!drag) return; markUserView(); if (S.dim === '3d') { drag3D(drag, e.clientX - drag.x, e.clientY - drag.y); S.dirty = true; return; } S.view.panX = drag.px + e.clientX - drag.x; S.view.panY = drag.py + e.clientY - drag.y; S.dirty = true; });
+wrap.addEventListener('pointerup', () => { drag = null; });
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  if (e.code === 'Space') { e.preventDefault(); S.playing ? pause() : play(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); pause(); seek(S.cursor + 10000); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); pause(); seek(S.cursor - 10000); }
+});
+window.addEventListener('resize', () => { S.dirty = true; });
+
+// 默认地址：由数据源程序提供页面时连本机服务，否则（本地文件）给默认端口但不自动连
+const served = location.protocol === 'http:' || location.protocol === 'https:';
+$('wsUrl').value = served ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' : 'ws://localhost:17800/ws';
+setMode('idle');
+if (served) connect();
+requestAnimationFrame(frame);
+
+// 测试与自动化用：只读接口
+window.AxisLab = { ingestText, state: S, seek, setMode, play, pause, world: () => world, v3: () => V3 };
+})();
+</script>
+</body>
+</html>

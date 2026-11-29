@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AxisLabDemo</RootNamespace>
+    <AssemblyName>AxisLabDemo</AssemblyName>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <!-- 允许在非 Windows 上编译（只编译，不能运行） -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!-- 查看器页面和它附带的 three.js：随程序复制到输出目录 viewer\，由程序内置的本机服务提供 -->
+  <ItemGroup>
+    <Content Include="..\..\..\index.html" Link="viewer\index.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\vendor\three.min.js" Link="viewer\vendor\three.min.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
